@@ -1,0 +1,215 @@
+#Orbit defender
+import random
+import math
+import pygame
+from pathlib import Path
+
+#Constants to be used for balancing
+W, H = 1280, 720
+BG =  (65, 49, 100)
+ASSETS = Path(__file__).parent / "assets"
+BULLET_COLOR = (204, 220, 201)
+CENTER = pygame.Vector2(W // 2, H // 2)
+DEBUG = False #toggle True or False to turn hitboxes on or off
+SPRITE_SCALE = 2
+
+#Ship constants
+ORBIT_RADIUS = 230
+ROTATE_SPEED = 180
+START_ANGLE = -90
+
+#Bullet constants
+BULLET_SPEED = 650
+BULLET_SPAWN_OFFSET = 30
+BULLET_RADIUS = 4
+BULLET_MAX_DISTANCE = 800
+FIRE_COOLDOWN = 0.25
+
+#Asteroid constants
+SPAWN_INTERVAL = 1.5
+FIRST_SPAWN_DELAY = 1.0
+SPAWN_MARGIN = 80
+SPAWN_AIM_JITTER = 12
+ASTEROID_MAX_DISTANCE = 1000
+ASTEROID_HITBOX = 0.4
+SPLIT_ANGLE =  35
+SPLIT_SPEED_MULT = 1.2
+SPAWN_WEIGHTS = [2, 3 ,5]
+
+#Planet constants
+START_HP = 100
+PLANET_HITBOX = 0.45
+
+pygame.init()
+screen = pygame.display.set_mode((W, H))
+pygame.display.set_caption('Orbit Defender')
+clock = pygame.time.Clock()
+
+#Planet code
+planet = pygame.image.load(ASSETS / 'planet.png').convert_alpha()
+planet_rect = planet.get_rect(center = (W//2, H//2))
+PLANET_RADIUS = planet.get_width() * PLANET_HITBOX
+
+#asset loaders and asteroid class and functions
+
+def load_scaled(name, scale=SPRITE_SCALE):
+    img = pygame.image.load(ASSETS / name).convert_alpha()
+    return pygame.transform.scale(img, (img.get_width() * scale, img.get_height() * scale))
+
+ship = load_scaled('ship.png')
+
+KINDS = {
+    "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 3, "dmg": 30, "pts": 30, "speed": (40, 70), "split": "medium"},
+    "medium": {"imgs": [load_scaled("asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "speed": (60, 100), "split": "small"},
+    "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "speed": (80, 130), "split": None},
+}
+
+class Asteroid:
+    def __init__(self, kind, pos, vel):
+        data = KINDS[kind]
+        self.kind = kind
+        self.image = random.choice(data["imgs"])
+        self.hp = data["hp"]
+        self.pos = pygame.Vector2(pos)
+        self.vel = pygame.Vector2(vel)
+        self.radius = self.image.get_width() * ASTEROID_HITBOX
+
+def spawn_asteroid(kind):
+    side = random.choice(["top", "bottom", "left", "right"])
+    if side == "top":
+        pos = (random.uniform(0, W), -SPAWN_MARGIN)
+    elif side == "bottom":
+        pos = (random.uniform(0, W), H + SPAWN_MARGIN)
+    elif side == "left":
+        pos = (-SPAWN_MARGIN, random.uniform(0, H))
+    else:
+        pos = (W + SPAWN_MARGIN, random.uniform(0, H))
+
+    direction = (CENTER - pygame.Vector2(pos)).normalize().rotate(random.uniform(-SPAWN_AIM_JITTER, SPAWN_AIM_JITTER))
+    vel = direction * random.uniform(*KINDS[kind]["speed"])
+    return Asteroid(kind, pos, vel)
+
+def reset_game():
+    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle
+    bullets = []
+    asteroids = []
+    cooldown = 0
+    spawn_timer = FIRST_SPAWN_DELAY
+    score = 0
+    planet_hp = START_HP
+    angle = START_ANGLE
+
+def draw_centered(text, font, y):
+    img = font.render(text, True, BULLET_COLOR)
+    screen.blit(img, img.get_rect(center = (W // 2, y)))
+
+
+font = pygame.font.Font(None, 40)
+big_font = pygame.font.Font(None, 96)
+
+state = "menu"
+reset_game()
+
+running = True
+while running:
+    dt = clock.tick(60) / 1000
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        if event.type == pygame.KEYDOWN:
+            if state == "menu" and event.key == pygame.K_RETURN:
+                reset_game()
+                state = "playing"
+            elif state == "game_over" and event.key == pygame.K_r:
+                reset_game()
+                state = "playing"
+
+    if state == "playing":
+        #Inputs that moves the ship
+        keys = pygame.key.get_pressed()
+        angle += (keys[pygame.K_d] - keys[pygame.K_a]) * ROTATE_SPEED * dt
+        ship_x = W // 2 + ORBIT_RADIUS * math.cos(math.radians(angle))
+        ship_y = H // 2 + ORBIT_RADIUS * math.sin(math.radians(angle))
+
+        ship_pos = pygame.Vector2(ship_x, ship_y)
+        direction = pygame.Vector2(math.cos(math.radians(angle)), math.sin(math.radians(angle)))
+
+        cooldown -= dt
+
+        #ship firing mechanism with cooldown
+        if keys[pygame.K_SPACE] and cooldown <= 0:
+            cooldown = FIRE_COOLDOWN
+            bullets.append([ship_pos + direction * BULLET_SPAWN_OFFSET, direction * BULLET_SPEED])
+
+        for bullet in bullets:
+            bullet[0] += bullet[1] * dt
+
+        bullets = [b for b in bullets if (b[0] - CENTER).length() < BULLET_MAX_DISTANCE]
+
+        #asteroid mechanisms
+
+        spawn_timer -= dt
+        if spawn_timer <= 0:
+            spawn_timer = SPAWN_INTERVAL
+            kind = random.choices(["large", "medium", "small"], weights = SPAWN_WEIGHTS)[0]
+            asteroids.append(spawn_asteroid(kind))
+
+        for a in asteroids:
+            a.pos += a.vel * dt
+
+        asteroids = [a for a in asteroids if (a.pos - CENTER).length() < ASTEROID_MAX_DISTANCE]
+
+        for b in bullets[:]:
+            for a in asteroids[:]:
+                if (b[0] - a.pos).length() < a.radius + BULLET_RADIUS:
+                    bullets.remove(b)
+                    a.hp -= 1
+                    if a.hp <= 0:
+                        asteroids.remove(a)
+                        score += KINDS[a.kind]["pts"]
+                        child = KINDS[a.kind]["split"]
+                        if child:
+                            for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
+                                asteroids.append(Asteroid(child, a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
+                    break
+
+        for a in asteroids[:]:
+            if (a.pos - CENTER).length() < a.radius + PLANET_RADIUS:
+                planet_hp -= KINDS[a.kind]["dmg"]
+                asteroids.remove(a)
+
+        if planet_hp <= 0:
+            state ="game_over"
+
+    screen.fill(BG)
+    screen.blit(planet, planet_rect)
+
+    if state != "menu":
+        for a  in asteroids:
+            rect =  a.image.get_rect(center = a.pos)
+            screen.blit(a.image, rect)
+        for bullet in bullets:
+            pygame.draw.circle(screen, BULLET_COLOR, bullet[0], BULLET_RADIUS)
+        rotated = pygame.transform.rotate(ship, -(angle + 90))
+
+        if DEBUG:
+            pygame.draw.circle(screen, (255, 0, 0), CENTER, PLANET_RADIUS, 1)
+            for a in asteroids:
+                pygame.draw.circle(screen, (255, 0, 0), a.pos, a.radius, 1)
+
+        ship_rect = rotated.get_rect(center = (ship_x, ship_y))
+        screen.blit(rotated, ship_rect)
+        text = font.render(f"Planet HP: {max(planet_hp, 0)}   Score: {score}", True, BULLET_COLOR)
+        screen.blit(text, (20,16))
+
+    if state == "menu":
+        draw_centered("ORBIT DEFENDER", big_font, 150)
+        draw_centered("Press Enter to start game", font, 520)
+        draw_centered("A/D to move, SPACE to shoot", font, 580)
+    elif state == "game_over":
+        draw_centered("GAME OVER", big_font, 280)
+        draw_centered(f"Final Score: {score}", font, 360)
+        draw_centered("Press R to restart", font, 420)
+    pygame.display.flip()
+pygame.quit()
