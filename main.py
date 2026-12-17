@@ -8,6 +8,7 @@ from pathlib import Path
 W, H = 1280, 720
 BG =  (65, 49, 100)
 ASSETS = Path(__file__).parent / "assets"
+SOUNDS = ASSETS / "sounds"
 BULLET_COLOR = (204, 220, 201)
 CENTER = pygame.Vector2(W // 2, H // 2)
 DEBUG = False #toggle True or False to turn hitboxes on or off
@@ -40,6 +41,19 @@ SPAWN_WEIGHTS = [2, 3 ,5]
 START_HP = 100
 PLANET_HITBOX = 0.45
 
+#shake constants
+SHAKE_DURATION = 0.3
+SHAKE_STRENGTH = 12
+
+#sfx volume constants
+SHOOT_VOLUME = 0.5
+HIT_VOLUME = 1.0
+EXPLODE_LARGE_VOLUME = 0.8
+EXPLODE_SMALL_VOLUME = 0.7
+PLANET_HIT_VOLUME = 1.0
+GAME_OVER_VOLUME = 1.0
+START_VOLUME = 1.0
+
 pygame.init()
 screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption('Orbit Defender')
@@ -63,6 +77,23 @@ KINDS = {
     "medium": {"imgs": [load_scaled("asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "speed": (60, 100), "split": "small"},
     "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "speed": (80, 130), "split": None},
 }
+
+def load_sound(name, volume):
+    snd = pygame.mixer.Sound(SOUNDS / name)
+    snd.set_volume(volume)
+    return snd
+
+shoot_sounds = [load_sound("shoot1.wav", SHOOT_VOLUME), load_sound("shoot2.wav", SHOOT_VOLUME)]
+hit_sound = load_sound("hit.wav", HIT_VOLUME)
+explode_small = load_sound("explode_small.wav", EXPLODE_SMALL_VOLUME)
+explode_large = load_sound("explode_large.wav", EXPLODE_LARGE_VOLUME)
+planet_hit_sound =  load_sound("planet_hit.wav", PLANET_HIT_VOLUME)
+game_over_sound = load_sound("game_over.wav", GAME_OVER_VOLUME)
+start_sound = load_sound("start.wav", START_VOLUME)
+
+KINDS["large"]["sound"] = explode_large
+KINDS["medium"]["sound"] = explode_small
+KINDS["small"]["sound"] = explode_small
 
 class Asteroid:
     def __init__(self, kind, pos, vel):
@@ -90,7 +121,7 @@ def spawn_asteroid(kind):
     return Asteroid(kind, pos, vel)
 
 def reset_game():
-    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle
+    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer
     bullets = []
     asteroids = []
     cooldown = 0
@@ -98,14 +129,15 @@ def reset_game():
     score = 0
     planet_hp = START_HP
     angle = START_ANGLE
+    shake_timer = 0
 
 def draw_centered(text, font, y):
     img = font.render(text, True, BULLET_COLOR)
     screen.blit(img, img.get_rect(center = (W // 2, y)))
 
-
 font = pygame.font.Font(None, 40)
 big_font = pygame.font.Font(None, 96)
+world = pygame.Surface((W, H))
 
 state = "menu"
 reset_game()
@@ -120,10 +152,14 @@ while running:
         if event.type == pygame.KEYDOWN:
             if state == "menu" and event.key == pygame.K_RETURN:
                 reset_game()
+                start_sound.play()
                 state = "playing"
             elif state == "game_over" and event.key == pygame.K_r:
                 reset_game()
+                start_sound.play()
                 state = "playing"
+
+    shake_timer = max(0, shake_timer - dt)
 
     if state == "playing":
         #Inputs that moves the ship
@@ -140,6 +176,7 @@ while running:
         #ship firing mechanism with cooldown
         if keys[pygame.K_SPACE] and cooldown <= 0:
             cooldown = FIRE_COOLDOWN
+            random.choice(shoot_sounds).play()
             bullets.append([ship_pos + direction * BULLET_SPAWN_OFFSET, direction * BULLET_SPEED])
 
         for bullet in bullets:
@@ -166,40 +203,55 @@ while running:
                     bullets.remove(b)
                     a.hp -= 1
                     if a.hp <= 0:
+                        KINDS[a.kind]["sound"].play()
                         asteroids.remove(a)
                         score += KINDS[a.kind]["pts"]
                         child = KINDS[a.kind]["split"]
                         if child:
                             for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
                                 asteroids.append(Asteroid(child, a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
+                    else:
+                        hit_sound.play()
                     break
 
         for a in asteroids[:]:
             if (a.pos - CENTER).length() < a.radius + PLANET_RADIUS:
                 planet_hp -= KINDS[a.kind]["dmg"]
+                shake_timer = SHAKE_DURATION
+                planet_hit_sound.play()
                 asteroids.remove(a)
 
         if planet_hp <= 0:
             state ="game_over"
+            game_over_sound.play()
 
-    screen.fill(BG)
-    screen.blit(planet, planet_rect)
+    offset = (0,0)
+    if shake_timer > 0:
+        strength = SHAKE_STRENGTH * (shake_timer - SHAKE_DURATION)
+        offset = (round(random.uniform(-strength, strength)),
+                  round(random.uniform(-strength, strength)))
+    world.fill(BG)
+    world.blit(planet, planet_rect)
 
     if state != "menu":
         for a  in asteroids:
             rect =  a.image.get_rect(center = a.pos)
-            screen.blit(a.image, rect)
+            world.blit(a.image, rect)
         for bullet in bullets:
-            pygame.draw.circle(screen, BULLET_COLOR, bullet[0], BULLET_RADIUS)
+            pygame.draw.circle(world, BULLET_COLOR, bullet[0], BULLET_RADIUS)
         rotated = pygame.transform.rotate(ship, -(angle + 90))
+        ship_rect = rotated.get_rect(center=(ship_x, ship_y))
+        world.blit(rotated, ship_rect)
 
         if DEBUG:
             pygame.draw.circle(screen, (255, 0, 0), CENTER, PLANET_RADIUS, 1)
             for a in asteroids:
                 pygame.draw.circle(screen, (255, 0, 0), a.pos, a.radius, 1)
 
-        ship_rect = rotated.get_rect(center = (ship_x, ship_y))
-        screen.blit(rotated, ship_rect)
+    screen.fill(BG)
+    screen.blit(world, offset)
+
+    if state != "menu":
         text = font.render(f"Planet HP: {max(planet_hp, 0)}   Score: {score}", True, BULLET_COLOR)
         screen.blit(text, (20,16))
 
