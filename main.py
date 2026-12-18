@@ -55,6 +55,15 @@ GAME_OVER_VOLUME = 1.0
 GAME_OVER_SOUND_DELAY = 0.4
 START_VOLUME = 1.0
 
+#Wave constants
+WAVE_BREAK = 3.0
+WAVES = [
+    {"small": 6},
+    {"small": 8, "medium": 2},
+    {"small": 8, "medium": 4},
+    {"small": 6, "medium": 4, "large": 2},
+]
+
 pygame.init()
 screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption('Orbit Defender')
@@ -121,8 +130,24 @@ def spawn_asteroid(kind):
     vel = direction * random.uniform(*KINDS[kind]["speed"])
     return Asteroid(kind, pos, vel)
 
+def build_wave(n):
+    if n <= len(WAVES):
+        counts = dict(WAVES[n - 1])
+    else:
+        extra = n - len(WAVES)
+        counts = dict(WAVES[-1])
+        counts["small"] = counts.get("small", 0) + 2 * extra
+        counts["medium"] = counts.get("medium", 0) + extra
+        counts["large"] = counts.get("large", 0) + extra // 2
+    kinds = []
+    for kind, count in counts.items():
+        kinds += [kind] * count
+    random.shuffle(kinds)
+    return kinds
+
+
 def reset_game():
-    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer
+    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer, wave, to_spawn
     bullets = []
     asteroids = []
     cooldown = 0
@@ -132,6 +157,8 @@ def reset_game():
     angle = START_ANGLE
     shake_timer = 0
     game_over_timer = 0
+    wave = 1
+    to_spawn = build_wave(1)
 
 def draw_centered(text, font, y):
     img = font.render(text, True, BULLET_COLOR)
@@ -196,8 +223,8 @@ while running:
         spawn_timer -= dt
         if spawn_timer <= 0:
             spawn_timer = SPAWN_INTERVAL
-            kind = random.choices(["large", "medium", "small"], weights = SPAWN_WEIGHTS)[0]
-            asteroids.append(spawn_asteroid(kind))
+            if to_spawn:
+                asteroids.append(spawn_asteroid(to_spawn.pop()))
 
         for a in asteroids:
             a.pos += a.vel * dt
@@ -227,6 +254,11 @@ while running:
                 shake_timer = SHAKE_DURATION
                 planet_hit_sound.play()
                 asteroids.remove(a)
+
+        if not to_spawn and not asteroids:
+            wave += 1
+            to_spawn = build_wave(wave)
+            spawn_timer = WAVE_BREAK
 
         if planet_hp <= 0:
             state ="game_over"
@@ -259,7 +291,7 @@ while running:
     screen.blit(world, offset)
 
     if state != "menu":
-        text = font.render(f"Planet HP: {max(planet_hp, 0)}   Score: {score}", True, BULLET_COLOR)
+        text = font.render(f"Planet HP: {max(planet_hp, 0)}   Score: {score}     Wave: {wave}", True, BULLET_COLOR)
         screen.blit(text, (20,16))
 
     if state == "menu":
