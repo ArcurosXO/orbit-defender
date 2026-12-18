@@ -64,6 +64,13 @@ WAVES = [
     {"small": 6, "medium": 4, "large": 2},
 ]
 
+#upgrade constants
+UPGRADES = [
+    {"name": "Rapid Fire", "cost": 10, "desc": "Your ship shoots faster"},
+    {"name": "Fast Orbit", "cost": 10, "desc": "Your ship orbits faster"},
+    {"name": "Repair", "cost": 15, "desc": "Restore 25 HP to your planet"},
+    {"name": "Double Shot", "cost": 30, "desc": "Shoot 2 bullets at the same time"},
+]
 pygame.init()
 screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption('Orbit Defender')
@@ -83,9 +90,9 @@ def load_scaled(name, scale=SPRITE_SCALE):
 ship = load_scaled('ship.png')
 
 KINDS = {
-    "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 3, "dmg": 30, "pts": 30, "speed": (40, 70), "split": "medium"},
-    "medium": {"imgs": [load_scaled("asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "speed": (60, 100), "split": "small"},
-    "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "speed": (80, 130), "split": None},
+    "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 3, "dmg": 30, "pts": 30, "scrap": 4, "speed": (40, 70), "split": "medium"},
+    "medium": {"imgs": [load_scaled("asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "scrap": 2, "speed": (60, 100), "split": "small"},
+    "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "scrap": 1, "speed": (80, 130), "split": None},
 }
 
 def load_sound(name, volume):
@@ -147,7 +154,7 @@ def build_wave(n):
 
 
 def reset_game():
-    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer, wave, to_spawn
+    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer, wave, to_spawn, scrap
     bullets = []
     asteroids = []
     cooldown = 0
@@ -159,6 +166,7 @@ def reset_game():
     game_over_timer = 0
     wave = 1
     to_spawn = build_wave(1)
+    scrap = 0
 
 def draw_centered(text, font, y):
     img = font.render(text, True, BULLET_COLOR)
@@ -167,6 +175,8 @@ def draw_centered(text, font, y):
 font = pygame.font.Font(None, 40)
 big_font = pygame.font.Font(None, 96)
 world = pygame.Surface((W, H))
+overlay = pygame.Surface((W, H), pygame.SRCALPHA)
+overlay.fill((0, 0, 0, 150))
 
 state = "menu"
 reset_game()
@@ -183,10 +193,14 @@ while running:
                 reset_game()
                 start_sound.play()
                 state = "playing"
+            elif state == "shop" and event.key == pygame.K_RETURN:
+                state = "playing"
+                spawn_timer = WAVE_BREAK
             elif state == "game_over" and event.key == pygame.K_r:
                 reset_game()
                 start_sound.play()
                 state = "playing"
+
 
     shake_timer = max(0, shake_timer - dt)
 
@@ -240,6 +254,7 @@ while running:
                         KINDS[a.kind]["sound"].play()
                         asteroids.remove(a)
                         score += KINDS[a.kind]["pts"]
+                        scrap += KINDS[a.kind]["scrap"]
                         child = KINDS[a.kind]["split"]
                         if child:
                             for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
@@ -258,7 +273,8 @@ while running:
         if not to_spawn and not asteroids:
             wave += 1
             to_spawn = build_wave(wave)
-            spawn_timer = WAVE_BREAK
+            bullets = []
+            state = "shop"
 
         if planet_hp <= 0:
             state ="game_over"
@@ -289,15 +305,22 @@ while running:
 
     screen.fill(BG)
     screen.blit(world, offset)
+    if state == "shop":
+        screen.blit(overlay, (0, 0))
 
     if state != "menu":
-        text = font.render(f"Planet HP: {max(planet_hp, 0)}   Score: {score}     Wave: {wave}", True, BULLET_COLOR)
+        text = font.render(f"Planet HP: {max(planet_hp, 0)}    Score: {score}    Wave: {wave}    Scrap: {scrap}", True, BULLET_COLOR)
         screen.blit(text, (20,16))
-
     if state == "menu":
         draw_centered("ORBIT DEFENDER", big_font, 150)
-        draw_centered("Press Enter to start game", font, 520)
+        draw_centered("Press ENTER to start game", font, 520)
         draw_centered("A/D to move, SPACE to shoot", font, 580)
+    elif state == "shop":
+        draw_centered(f"WAVE {wave - 1} CLEARED!", big_font, 150)
+        draw_centered(f"Scrap: {scrap}", font, 215)
+        for i, up in enumerate(UPGRADES):
+            draw_centered(f"{i + 1}. {up["name"]} - {up["cost"]} scrap - {up["desc"]}", font, 290 + i * 45)
+        draw_centered(f"Press ENTER to start next wave", font, 560)
     elif state == "game_over":
         draw_centered("GAME OVER", big_font, 280)
         draw_centered(f"Final Score: {score}", font, 360)
