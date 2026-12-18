@@ -52,6 +52,7 @@ EXPLODE_LARGE_VOLUME = 0.8
 EXPLODE_SMALL_VOLUME = 0.7
 PLANET_HIT_VOLUME = 1.0
 GAME_OVER_VOLUME = 1.0
+GAME_OVER_SOUND_DELAY = 0.4
 START_VOLUME = 1.0
 
 pygame.init()
@@ -121,7 +122,7 @@ def spawn_asteroid(kind):
     return Asteroid(kind, pos, vel)
 
 def reset_game():
-    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer
+    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer
     bullets = []
     asteroids = []
     cooldown = 0
@@ -130,6 +131,7 @@ def reset_game():
     planet_hp = START_HP
     angle = START_ANGLE
     shake_timer = 0
+    game_over_timer = 0
 
 def draw_centered(text, font, y):
     img = font.render(text, True, BULLET_COLOR)
@@ -160,6 +162,11 @@ while running:
                 state = "playing"
 
     shake_timer = max(0, shake_timer - dt)
+
+    if game_over_timer > 0:
+        game_over_timer -= dt
+        if game_over_timer <= 0:
+            game_over_sound.play()
 
     if state == "playing":
         #Inputs that moves the ship
@@ -223,7 +230,7 @@ while running:
 
         if planet_hp <= 0:
             state ="game_over"
-            game_over_sound.play()
+            game_over_timer = GAME_OVER_SOUND_DELAY
 
     offset = (0,0)
     if shake_timer > 0:
