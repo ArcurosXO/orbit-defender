@@ -6,4 +6,4 @@
 ## Art assets
 - Made in LibreSprite
 ## Fonts
-- [PressStart2P by Codeman38](https://fonts.google.com/specimen/Press+Start+2P)
+- [Press Start 2P by Codeman38, SIL Open Font License 1.1](https://fonts.google.com/specimen/Press+Start+2P)
