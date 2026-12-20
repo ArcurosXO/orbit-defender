@@ -1,6 +1,10 @@
 # Orbit Defender balance changes
 
-## v0.3 balance changes
+## v0.3 first balance changes
 - Fast orbit and rapid fire upgrades now cost less scraps, and max level is increased by 8.
 - Double shot now costs 40 scraps
 - Added difficulty ramp
+
+## v0.3 second balance changes
+- Small and medium asteroids' speed decreased to 70-115 and 55-90 respectively.
+- Large asteroid damage decreased from 30 to 25.
