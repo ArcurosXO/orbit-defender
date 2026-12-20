@@ -1,0 +1,45 @@
+#Loads every art assets and sound effects used in the game.
+
+import pygame
+from settings import (
+    ASSETS, W, H, SPRITE_SCALE, PLANET_HITBOX, SHOOT_VOLUME,
+    HIT_VOLUME, EXPLODE_SMALL_VOLUME, EXPLODE_LARGE_VOLUME,
+    PLANET_HIT_VOLUME, GAME_OVER_VOLUME, START_VOLUME
+)
+
+#image assets
+planet = pygame.image.load(ASSETS / 'planet.png').convert_alpha()
+planet_rect = planet.get_rect(center = (W//2, H//2))
+PLANET_RADIUS = planet.get_width() * PLANET_HITBOX
+
+def load_scaled(name, scale=SPRITE_SCALE):
+    img = pygame.image.load(ASSETS / name).convert_alpha()
+    return pygame.transform.scale(img, (img.get_width() * scale, img.get_height() * scale))
+
+ship = load_scaled('ship.png')
+
+KINDS = {
+    "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 3, "dmg": 30, "pts": 30, "scrap": 4, "speed": (40, 70), "split": "medium"},
+    "medium": {"imgs": [load_scaled("asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "scrap": 2, "speed": (60, 100), "split": "small"},
+    "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "scrap": 1, "speed": (80, 130), "split": None},
+}
+
+#sound assets
+
+SOUNDS = ASSETS / "sounds"
+def load_sound(name, volume):
+    snd = pygame.mixer.Sound(SOUNDS / name)
+    snd.set_volume(volume)
+    return snd
+
+shoot_sounds = [load_sound("shoot1.wav", SHOOT_VOLUME), load_sound("shoot2.wav", SHOOT_VOLUME)]
+hit_sound = load_sound("hit.wav", HIT_VOLUME)
+explode_small = load_sound("explode_small.wav", EXPLODE_SMALL_VOLUME)
+explode_large = load_sound("explode_large.wav", EXPLODE_LARGE_VOLUME)
+planet_hit_sound =  load_sound("planet_hit.wav", PLANET_HIT_VOLUME)
+game_over_sound = load_sound("game_over.wav", GAME_OVER_VOLUME)
+start_sound = load_sound("start.wav", START_VOLUME)
+
+KINDS["large"]["sound"] = explode_large
+KINDS["medium"]["sound"] = explode_small
+KINDS["small"]["sound"] = explode_small

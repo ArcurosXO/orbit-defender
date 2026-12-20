@@ -1,0 +1,76 @@
+#all constants and tunable numbers used for balancing.
+from pathlib import Path
+import pygame
+
+#assets path and background constants
+W, H = 1280, 720
+BG =  (65, 49, 100)
+ASSETS = Path(__file__).parent / "assets"
+BULLET_COLOR = (204, 220, 201)
+CENTER = pygame.Vector2(W // 2, H // 2)
+DEBUG = False #toggle True or False to turn hitboxes on or off
+SPRITE_SCALE = 2
+
+#Ship constants
+ORBIT_RADIUS = 210
+ROTATE_SPEED = 180
+START_ANGLE = -90
+
+#Bullet constants
+BULLET_SPEED = 650
+BULLET_SPAWN_OFFSET = 30
+BULLET_RADIUS = 4
+BULLET_MAX_DISTANCE = 800
+FIRE_COOLDOWN = 0.25
+
+#Asteroid constants
+SPAWN_INTERVAL = 1.5
+FIRST_SPAWN_DELAY = 1.0
+SPAWN_MARGIN = 80
+SPAWN_AIM_JITTER = 12
+ASTEROID_MAX_DISTANCE = 1000
+ASTEROID_HITBOX = 0.4
+SPLIT_ANGLE =  35
+SPLIT_SPEED_MULT = 1.2
+SPAWN_WEIGHTS = [2, 3 ,5]
+
+#Planet constants
+START_HP = 100
+PLANET_HITBOX = 0.45
+
+#shake constants
+SHAKE_DURATION = 0.3
+SHAKE_STRENGTH = 12
+
+#sfx volume constants
+SHOOT_VOLUME = 0.5
+HIT_VOLUME = 1.0
+EXPLODE_LARGE_VOLUME = 0.8
+EXPLODE_SMALL_VOLUME = 0.7
+PLANET_HIT_VOLUME = 1.0
+GAME_OVER_VOLUME = 1.0
+GAME_OVER_SOUND_DELAY = 0.4
+START_VOLUME = 1.0
+
+#Wave constants
+WAVE_BREAK = 3.0
+WAVES = [
+    {"small": 6},
+    {"small": 8, "medium": 2},
+    {"small": 8, "medium": 4},
+    {"small": 6, "medium": 4, "large": 2},
+]
+
+#upgrade constants
+UPGRADES = [
+    {"id": "rapid", "name": "Rapid Fire", "cost": 10, "growth": 10, "max": 5, "desc": "Your ship shoots faster"},
+    {"id": "orbit", "name": "Fast Orbit", "cost": 10, "growth": 5, "max": 5, "desc": "Your ship orbits faster"},
+    {"id": "repair", "name": "Repair", "cost": 15, "growth": 0, "max": None, "desc": "Restore 25 HP to your planet"},
+    {"id": "double", "name": "Double Shot", "cost": 30, "growth": 0, "max": 1, "desc": "Shoot 2 bullets at the same time"},
+]
+
+#Shop upgrade constants
+RAPID_FIRE_FACTOR = 0.85
+FAST_ORBIT_BONUS = 30
+REPAIR_AMOUNT = 25
+TWIN_SPACING = 8

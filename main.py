@@ -1,160 +1,53 @@
-#Orbit defender
+#Orbit defender game loop
 import random
 import math
 import pygame
-from pathlib import Path
 
-#Constants to be used for balancing
-W, H = 1280, 720
-BG =  (65, 49, 100)
-ASSETS = Path(__file__).parent / "assets"
-SOUNDS = ASSETS / "sounds"
-BULLET_COLOR = (204, 220, 201)
-CENTER = pygame.Vector2(W // 2, H // 2)
-DEBUG = False #toggle True or False to turn hitboxes on or off
-SPRITE_SCALE = 2
+from settings import (
+    W, H, BG, BULLET_COLOR, CENTER, ORBIT_RADIUS, ROTATE_SPEED, START_ANGLE,
+    BULLET_SPEED, BULLET_RADIUS, BULLET_SPAWN_OFFSET, BULLET_MAX_DISTANCE,
+    FIRE_COOLDOWN, SHAKE_DURATION, SHAKE_STRENGTH, GAME_OVER_SOUND_DELAY,
+    SPAWN_INTERVAL, WAVE_BREAK, FIRST_SPAWN_DELAY, ASTEROID_MAX_DISTANCE,
+    SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
+    TWIN_SPACING, REPAIR_AMOUNT, DEBUG
 
-#Ship constants
-ORBIT_RADIUS = 230
-ROTATE_SPEED = 180
-START_ANGLE = -90
+)
 
-#Bullet constants
-BULLET_SPEED = 650
-BULLET_SPAWN_OFFSET = 30
-BULLET_RADIUS = 4
-BULLET_MAX_DISTANCE = 800
-FIRE_COOLDOWN = 0.25
-
-#Asteroid constants
-SPAWN_INTERVAL = 1.5
-FIRST_SPAWN_DELAY = 1.0
-SPAWN_MARGIN = 80
-SPAWN_AIM_JITTER = 12
-ASTEROID_MAX_DISTANCE = 1000
-ASTEROID_HITBOX = 0.4
-SPLIT_ANGLE =  35
-SPLIT_SPEED_MULT = 1.2
-SPAWN_WEIGHTS = [2, 3 ,5]
-
-#Planet constants
-START_HP = 100
-PLANET_HITBOX = 0.45
-
-#shake constants
-SHAKE_DURATION = 0.3
-SHAKE_STRENGTH = 12
-
-#sfx volume constants
-SHOOT_VOLUME = 0.5
-HIT_VOLUME = 1.0
-EXPLODE_LARGE_VOLUME = 0.8
-EXPLODE_SMALL_VOLUME = 0.7
-PLANET_HIT_VOLUME = 1.0
-GAME_OVER_VOLUME = 1.0
-GAME_OVER_SOUND_DELAY = 0.4
-START_VOLUME = 1.0
-
-#Wave constants
-WAVE_BREAK = 3.0
-WAVES = [
-    {"small": 6},
-    {"small": 8, "medium": 2},
-    {"small": 8, "medium": 4},
-    {"small": 6, "medium": 4, "large": 2},
-]
-
-#upgrade constants
-UPGRADES = [
-    {"name": "Rapid Fire", "cost": 10, "desc": "Your ship shoots faster"},
-    {"name": "Fast Orbit", "cost": 10, "desc": "Your ship orbits faster"},
-    {"name": "Repair", "cost": 15, "desc": "Restore 25 HP to your planet"},
-    {"name": "Double Shot", "cost": 30, "desc": "Shoot 2 bullets at the same time"},
-]
 pygame.init()
 screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption('Orbit Defender')
 clock = pygame.time.Clock()
 
-#Planet code
-planet = pygame.image.load(ASSETS / 'planet.png').convert_alpha()
-planet_rect = planet.get_rect(center = (W//2, H//2))
-PLANET_RADIUS = planet.get_width() * PLANET_HITBOX
+from assets import (
+    KINDS, PLANET_RADIUS, planet, planet_rect, ship, shoot_sounds,
+    hit_sound, planet_hit_sound,game_over_sound, start_sound
+)
 
-#asset loaders and asteroid class and functions
+from entities import Asteroid, spawn_asteroid, build_wave
 
-def load_scaled(name, scale=SPRITE_SCALE):
-    img = pygame.image.load(ASSETS / name).convert_alpha()
-    return pygame.transform.scale(img, (img.get_width() * scale, img.get_height() * scale))
+def upgrade_cost(up):
+    return up["cost"] + upgrade_levels[up["id"]] * up["growth"]
 
-ship = load_scaled('ship.png')
-
-KINDS = {
-    "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 3, "dmg": 30, "pts": 30, "scrap": 4, "speed": (40, 70), "split": "medium"},
-    "medium": {"imgs": [load_scaled("asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "scrap": 2, "speed": (60, 100), "split": "small"},
-    "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "scrap": 1, "speed": (80, 130), "split": None},
-}
-
-def load_sound(name, volume):
-    snd = pygame.mixer.Sound(SOUNDS / name)
-    snd.set_volume(volume)
-    return snd
-
-shoot_sounds = [load_sound("shoot1.wav", SHOOT_VOLUME), load_sound("shoot2.wav", SHOOT_VOLUME)]
-hit_sound = load_sound("hit.wav", HIT_VOLUME)
-explode_small = load_sound("explode_small.wav", EXPLODE_SMALL_VOLUME)
-explode_large = load_sound("explode_large.wav", EXPLODE_LARGE_VOLUME)
-planet_hit_sound =  load_sound("planet_hit.wav", PLANET_HIT_VOLUME)
-game_over_sound = load_sound("game_over.wav", GAME_OVER_VOLUME)
-start_sound = load_sound("start.wav", START_VOLUME)
-
-KINDS["large"]["sound"] = explode_large
-KINDS["medium"]["sound"] = explode_small
-KINDS["small"]["sound"] = explode_small
-
-class Asteroid:
-    def __init__(self, kind, pos, vel):
-        data = KINDS[kind]
-        self.kind = kind
-        self.image = random.choice(data["imgs"])
-        self.hp = data["hp"]
-        self.pos = pygame.Vector2(pos)
-        self.vel = pygame.Vector2(vel)
-        self.radius = self.image.get_width() * ASTEROID_HITBOX
-
-def spawn_asteroid(kind):
-    side = random.choice(["top", "bottom", "left", "right"])
-    if side == "top":
-        pos = (random.uniform(0, W), -SPAWN_MARGIN)
-    elif side == "bottom":
-        pos = (random.uniform(0, W), H + SPAWN_MARGIN)
-    elif side == "left":
-        pos = (-SPAWN_MARGIN, random.uniform(0, H))
+def buy_upgrade(index):
+    global scrap, planet_hp, shop_message
+    up = UPGRADES[index]
+    level = upgrade_levels[up["id"]]
+    if up["max"] is not None and level >= up["max"]:
+        shop_message = "Already at max level"
+    elif up["id"] == "repair" and planet_hp >= START_HP:
+        shop_message = "Planet is already at full health"
+    elif scrap < upgrade_cost(up):
+        shop_message = "Not enough scrap"
     else:
-        pos = (W + SPAWN_MARGIN, random.uniform(0, H))
-
-    direction = (CENTER - pygame.Vector2(pos)).normalize().rotate(random.uniform(-SPAWN_AIM_JITTER, SPAWN_AIM_JITTER))
-    vel = direction * random.uniform(*KINDS[kind]["speed"])
-    return Asteroid(kind, pos, vel)
-
-def build_wave(n):
-    if n <= len(WAVES):
-        counts = dict(WAVES[n - 1])
-    else:
-        extra = n - len(WAVES)
-        counts = dict(WAVES[-1])
-        counts["small"] = counts.get("small", 0) + 2 * extra
-        counts["medium"] = counts.get("medium", 0) + extra
-        counts["large"] = counts.get("large", 0) + extra // 2
-    kinds = []
-    for kind, count in counts.items():
-        kinds += [kind] * count
-    random.shuffle(kinds)
-    return kinds
-
+        scrap -= upgrade_cost(up)
+        upgrade_levels[up["id"]] += 1
+        if up["id"] == "repair":
+            planet_hp = min(START_HP, planet_hp + REPAIR_AMOUNT)
+        shop_message = f"Bought {up["name"]}!"
+        start_sound.play()
 
 def reset_game():
-    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer, wave, to_spawn, scrap
+    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer, wave, to_spawn, scrap, upgrade_levels, shop_message
     bullets = []
     asteroids = []
     cooldown = 0
@@ -167,6 +60,8 @@ def reset_game():
     wave = 1
     to_spawn = build_wave(1)
     scrap = 0
+    upgrade_levels = {up["id"]: 0 for up in UPGRADES}
+    shop_message = ""
 
 def draw_centered(text, font, y):
     img = font.render(text, True, BULLET_COLOR)
@@ -193,9 +88,12 @@ while running:
                 reset_game()
                 start_sound.play()
                 state = "playing"
-            elif state == "shop" and event.key == pygame.K_RETURN:
-                state = "playing"
-                spawn_timer = WAVE_BREAK
+            elif state == "shop":
+                if event.key == pygame.K_RETURN:
+                    state = "playing"
+                    spawn_timer = WAVE_BREAK
+                elif pygame.K_1 <= event.key < pygame.K_1 + len(UPGRADES):
+                    buy_upgrade(event.key - pygame.K_1)
             elif state == "game_over" and event.key == pygame.K_r:
                 reset_game()
                 start_sound.play()
@@ -212,27 +110,33 @@ while running:
     if state == "playing":
         #Inputs that moves the ship
         keys = pygame.key.get_pressed()
-        angle += (keys[pygame.K_d] - keys[pygame.K_a]) * ROTATE_SPEED * dt
+        rotate_speed = ROTATE_SPEED + FAST_ORBIT_BONUS * upgrade_levels["orbit"]
+        fire_cooldown = FIRE_COOLDOWN *  RAPID_FIRE_FACTOR ** upgrade_levels["rapid"]
+        angle += (keys[pygame.K_d] - keys[pygame.K_a]) * rotate_speed * dt
         ship_x = W // 2 + ORBIT_RADIUS * math.cos(math.radians(angle))
         ship_y = H // 2 + ORBIT_RADIUS * math.sin(math.radians(angle))
 
         ship_pos = pygame.Vector2(ship_x, ship_y)
         direction = pygame.Vector2(math.cos(math.radians(angle)), math.sin(math.radians(angle)))
 
-        cooldown -= dt
+        cooldown = max(0, cooldown - dt)
 
         #ship firing mechanism with cooldown
         if keys[pygame.K_SPACE] and cooldown <= 0:
-            cooldown = FIRE_COOLDOWN
+            cooldown = fire_cooldown
             random.choice(shoot_sounds).play()
-            bullets.append([ship_pos + direction * BULLET_SPAWN_OFFSET, direction * BULLET_SPEED])
+            muzzle = ship_pos + direction * BULLET_SPAWN_OFFSET
+            if upgrade_levels["double"] > 0:
+                side = pygame.Vector2(-direction.y, direction.x) * TWIN_SPACING
+                bullets.append([muzzle + side, direction * BULLET_SPEED])
+                bullets.append([muzzle - side, direction * BULLET_SPEED])
+            else:
+                bullets.append([muzzle, direction * BULLET_SPEED])
 
         for bullet in bullets:
             bullet[0] += bullet[1] * dt
 
         bullets = [b for b in bullets if (b[0] - CENTER).length() < BULLET_MAX_DISTANCE]
-
-        #asteroid mechanisms
 
         spawn_timer -= dt
         if spawn_timer <= 0:
@@ -274,6 +178,7 @@ while running:
             wave += 1
             to_spawn = build_wave(wave)
             bullets = []
+            shop_message = ""
             state = "shop"
 
         if planet_hp <= 0:
@@ -282,7 +187,7 @@ while running:
 
     offset = (0,0)
     if shake_timer > 0:
-        strength = SHAKE_STRENGTH * (shake_timer - SHAKE_DURATION)
+        strength = SHAKE_STRENGTH * (shake_timer / SHAKE_DURATION)
         offset = (round(random.uniform(-strength, strength)),
                   round(random.uniform(-strength, strength)))
     world.fill(BG)
@@ -298,15 +203,17 @@ while running:
         ship_rect = rotated.get_rect(center=(ship_x, ship_y))
         world.blit(rotated, ship_rect)
 
-        if DEBUG:
-            pygame.draw.circle(screen, (255, 0, 0), CENTER, PLANET_RADIUS, 1)
-            for a in asteroids:
-                pygame.draw.circle(screen, (255, 0, 0), a.pos, a.radius, 1)
+
 
     screen.fill(BG)
     screen.blit(world, offset)
     if state == "shop":
         screen.blit(overlay, (0, 0))
+
+    if DEBUG:
+        pygame.draw.circle(screen, (255, 0, 0), CENTER, PLANET_RADIUS, 1)
+        for a in asteroids:
+            pygame.draw.circle(screen, (255, 0, 0), a.pos, a.radius, 1)
 
     if state != "menu":
         text = font.render(f"Planet HP: {max(planet_hp, 0)}    Score: {score}    Wave: {wave}    Scrap: {scrap}", True, BULLET_COLOR)
@@ -319,7 +226,11 @@ while running:
         draw_centered(f"WAVE {wave - 1} CLEARED!", big_font, 150)
         draw_centered(f"Scrap: {scrap}", font, 215)
         for i, up in enumerate(UPGRADES):
-            draw_centered(f"{i + 1}. {up["name"]} - {up["cost"]} scrap - {up["desc"]}", font, 290 + i * 45)
+            level = upgrade_levels[up["id"]]
+            maxed = up["max"] is not None and level >= up["max"]
+            price = "MAX" if maxed else f"{upgrade_cost(up)}: scrap"
+            draw_centered(f"{i + 1}. {up['name']} (Level {level}) - {price} - {up["desc"]}", font, 290 + i * 45)
+        draw_centered(shop_message, font, 500)
         draw_centered(f"Press ENTER to start next wave", font, 560)
     elif state == "game_over":
         draw_centered("GAME OVER", big_font, 280)
