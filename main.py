@@ -4,13 +4,13 @@ import math
 import pygame
 
 from settings import (
-    W, H, BG, BULLET_COLOR, CENTER, ORBIT_RADIUS, ROTATE_SPEED, START_ANGLE,
+    W, H, BG, ASSETS, BULLET_COLOR, CENTER, ORBIT_RADIUS, ROTATE_SPEED, START_ANGLE,
     BULLET_SPEED, BULLET_RADIUS, BULLET_SPAWN_OFFSET, BULLET_MAX_DISTANCE,
     FIRE_COOLDOWN, SHAKE_DURATION, SHAKE_STRENGTH, GAME_OVER_SOUND_DELAY,
     SPAWN_INTERVAL, WAVE_BREAK, FIRST_SPAWN_DELAY, ASTEROID_MAX_DISTANCE,
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
     TWIN_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
-    FONT_SIZE, TITLE_SIZE, DEBUG
+    FONT_SIZE, TITLE_SIZE, MUSIC_VOLUME, DEBUG
 
 )
 
@@ -18,6 +18,10 @@ pygame.init()
 screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption('Orbit Defender')
 clock = pygame.time.Clock()
+
+pygame.mixer.music.load(ASSETS / "music" /  "TRHPixelWar1.ogg")
+pygame.mixer.music.set_volume(MUSIC_VOLUME)
+pygame.mixer.music.play(-1)
 
 from assets import (
     KINDS, PLANET_RADIUS, planet, planet_rect, ship, bullet_img, shoot_sounds,
