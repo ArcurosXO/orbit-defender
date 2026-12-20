@@ -17,6 +17,7 @@ def load_scaled(name, scale=SPRITE_SCALE):
     return pygame.transform.scale(img, (img.get_width() * scale, img.get_height() * scale))
 
 ship = load_scaled('ship.png')
+bullet_img = load_scaled('bullet.png')
 
 KINDS = {
     "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 3, "dmg": 30, "pts": 30, "scrap": 4, "speed": (40, 70), "split": "medium"},

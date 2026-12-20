@@ -19,7 +19,7 @@ pygame.display.set_caption('Orbit Defender')
 clock = pygame.time.Clock()
 
 from assets import (
-    KINDS, PLANET_RADIUS, planet, planet_rect, ship, shoot_sounds,
+    KINDS, PLANET_RADIUS, planet, planet_rect, ship, bullet_img, shoot_sounds,
     hit_sound, planet_hit_sound,game_over_sound, start_sound
 )
 
@@ -43,7 +43,7 @@ def buy_upgrade(index):
         upgrade_levels[up["id"]] += 1
         if up["id"] == "repair":
             planet_hp = min(START_HP, planet_hp + REPAIR_AMOUNT)
-        shop_message = f"Bought {up["name"]}!"
+        shop_message = f"Bought {up['name']}!"
         start_sound.play()
 
 def reset_game():
@@ -126,12 +126,13 @@ while running:
             cooldown = fire_cooldown
             random.choice(shoot_sounds).play()
             muzzle = ship_pos + direction * BULLET_SPAWN_OFFSET
+            bullet = pygame.transform.rotate(bullet_img, -(angle + 90))
             if upgrade_levels["double"] > 0:
                 side = pygame.Vector2(-direction.y, direction.x) * TWIN_SPACING
-                bullets.append([muzzle + side, direction * BULLET_SPEED])
-                bullets.append([muzzle - side, direction * BULLET_SPEED])
+                bullets.append([muzzle + side, direction * BULLET_SPEED, bullet])
+                bullets.append([muzzle - side, direction * BULLET_SPEED, bullet])
             else:
-                bullets.append([muzzle, direction * BULLET_SPEED])
+                bullets.append([muzzle, direction * BULLET_SPEED, bullet])
 
         for bullet in bullets:
             bullet[0] += bullet[1] * dt
@@ -198,12 +199,10 @@ while running:
             rect =  a.image.get_rect(center = a.pos)
             world.blit(a.image, rect)
         for bullet in bullets:
-            pygame.draw.circle(world, BULLET_COLOR, bullet[0], BULLET_RADIUS)
+            world.blit(bullet[2], bullet[2].get_rect(center = bullet[0    ]))
         rotated = pygame.transform.rotate(ship, -(angle + 90))
         ship_rect = rotated.get_rect(center=(ship_x, ship_y))
         world.blit(rotated, ship_rect)
-
-
 
     screen.fill(BG)
     screen.blit(world, offset)
@@ -229,7 +228,7 @@ while running:
             level = upgrade_levels[up["id"]]
             maxed = up["max"] is not None and level >= up["max"]
             price = "MAX" if maxed else f"{upgrade_cost(up)}: scrap"
-            draw_centered(f"{i + 1}. {up['name']} (Level {level}) - {price} - {up["desc"]}", font, 290 + i * 45)
+            draw_centered(f"{i + 1}. {up['name']} (Level {level}) - {price} - {up['desc']}", font, 290 + i * 45)
         draw_centered(shop_message, font, 500)
         draw_centered(f"Press ENTER to start next wave", font, 560)
     elif state == "game_over":
