@@ -67,7 +67,7 @@ WAVES = [
 #upgrade constants
 UPGRADES = [
     {"id": "rapid", "name": "Rapid Fire", "cost": 6, "growth": 12, "max": 8, "desc": "Your ship shoots faster"},
-    {"id": "orbit", "name": "Fast Orbit", "cost": 8, "growth": 5, "max": 8, "desc": "Your ship orbits faster"},
+    {"id": "orbit", "name": "Fast Orbit", "cost": 8, "growth": 10, "max": 8, "desc": "Your ship orbits faster"},
     {"id": "repair", "name": "Repair", "cost": 15, "growth": 0, "max": None, "desc": "Restore 25 HP to your planet"},
     {"id": "double", "name": "Double Shot", "cost": 40, "growth": 0, "max": 1, "desc": "Shoot 2 bullets at the same time"},
 ]
