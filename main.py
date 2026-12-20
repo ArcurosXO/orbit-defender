@@ -9,7 +9,8 @@ from settings import (
     FIRE_COOLDOWN, SHAKE_DURATION, SHAKE_STRENGTH, GAME_OVER_SOUND_DELAY,
     SPAWN_INTERVAL, WAVE_BREAK, FIRST_SPAWN_DELAY, ASTEROID_MAX_DISTANCE,
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
-    TWIN_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, DEBUG
+    TWIN_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
+    FONT_SIZE, TITLE_SIZE, DEBUG
 
 )
 
@@ -64,11 +65,11 @@ def reset_game():
     shop_message = ""
 
 def draw_centered(text, font, y):
-    img = font.render(text, True, BULLET_COLOR)
+    img = font.render(text, False, BULLET_COLOR)
     screen.blit(img, img.get_rect(center = (W // 2, y)))
 
-font = pygame.font.Font(None, 40)
-big_font = pygame.font.Font(None, 96)
+font = pygame.font.Font(FONT_PATH, FONT_SIZE)
+big_font = pygame.font.Font(FONT_PATH, TITLE_SIZE)
 world = pygame.Surface((W, H))
 overlay = pygame.Surface((W, H), pygame.SRCALPHA)
 overlay.fill((0, 0, 0, 150))
@@ -227,7 +228,7 @@ while running:
         for i, up in enumerate(UPGRADES):
             level = upgrade_levels[up["id"]]
             maxed = up["max"] is not None and level >= up["max"]
-            price = "MAX" if maxed else f"{upgrade_cost(up)}: scrap"
+            price = "MAX" if maxed else f"{upgrade_cost(up)} scrap"
             draw_centered(f"{i + 1}. {up['name']} (Level {level}) - {price} - {up['desc']}", font, 290 + i * 45)
         draw_centered(shop_message, font, 500)
         draw_centered(f"Press ENTER to start next wave", font, 560)
