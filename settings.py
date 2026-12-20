@@ -33,7 +33,9 @@ ASTEROID_HITBOX = 0.4
 SPLIT_ANGLE =  35
 SPLIT_SPEED_MULT = 1.2
 SPAWN_WEIGHTS = [2, 3 ,5]
-
+MIN_SPAWN_INTERVAL = 0.7
+SPAWN_RAMP = 0.06
+SPEED_RAMP = 0.04
 #Planet constants
 START_HP = 100
 PLANET_HITBOX = 0.45
@@ -63,14 +65,14 @@ WAVES = [
 
 #upgrade constants
 UPGRADES = [
-    {"id": "rapid", "name": "Rapid Fire", "cost": 10, "growth": 10, "max": 5, "desc": "Your ship shoots faster"},
-    {"id": "orbit", "name": "Fast Orbit", "cost": 10, "growth": 5, "max": 5, "desc": "Your ship orbits faster"},
+    {"id": "rapid", "name": "Rapid Fire", "cost": 6, "growth": 12, "max": 8, "desc": "Your ship shoots faster"},
+    {"id": "orbit", "name": "Fast Orbit", "cost": 8, "growth": 5, "max": 8, "desc": "Your ship orbits faster"},
     {"id": "repair", "name": "Repair", "cost": 15, "growth": 0, "max": None, "desc": "Restore 25 HP to your planet"},
-    {"id": "double", "name": "Double Shot", "cost": 30, "growth": 0, "max": 1, "desc": "Shoot 2 bullets at the same time"},
+    {"id": "double", "name": "Double Shot", "cost": 40, "growth": 0, "max": 1, "desc": "Shoot 2 bullets at the same time"},
 ]
 
 #Shop upgrade constants
-RAPID_FIRE_FACTOR = 0.85
-FAST_ORBIT_BONUS = 30
+RAPID_FIRE_FACTOR = 0.9
+FAST_ORBIT_BONUS = 20
 REPAIR_AMOUNT = 25
 TWIN_SPACING = 8

@@ -9,7 +9,7 @@ from settings import (
     FIRE_COOLDOWN, SHAKE_DURATION, SHAKE_STRENGTH, GAME_OVER_SOUND_DELAY,
     SPAWN_INTERVAL, WAVE_BREAK, FIRST_SPAWN_DELAY, ASTEROID_MAX_DISTANCE,
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
-    TWIN_SPACING, REPAIR_AMOUNT, DEBUG
+    TWIN_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, DEBUG
 
 )
 
@@ -140,9 +140,9 @@ while running:
 
         spawn_timer -= dt
         if spawn_timer <= 0:
-            spawn_timer = SPAWN_INTERVAL
+            spawn_timer = max(MIN_SPAWN_INTERVAL, SPAWN_INTERVAL - SPAWN_RAMP * (wave - 1))
             if to_spawn:
-                asteroids.append(spawn_asteroid(to_spawn.pop()))
+                asteroids.append(spawn_asteroid(to_spawn.pop(), 1 +SPEED_RAMP * (wave - 1)))
 
         for a in asteroids:
             a.pos += a.vel * dt

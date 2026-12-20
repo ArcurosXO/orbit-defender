@@ -14,7 +14,7 @@ class Asteroid:
         self.vel = pygame.Vector2(vel)
         self.radius = self.image.get_width() * ASTEROID_HITBOX
 
-def spawn_asteroid(kind):
+def spawn_asteroid(kind, speed_multi = 1.0):
     side = random.choice(["top", "bottom", "left", "right"])
     if side == "top":
         pos = (random.uniform(0, W), -SPAWN_MARGIN)
@@ -26,7 +26,7 @@ def spawn_asteroid(kind):
         pos = (W + SPAWN_MARGIN, random.uniform(0, H))
 
     direction = (CENTER - pygame.Vector2(pos)).normalize().rotate(random.uniform(-SPAWN_AIM_JITTER, SPAWN_AIM_JITTER))
-    vel = direction * random.uniform(*KINDS[kind]["speed"])
+    vel = direction * random.uniform(*KINDS[kind]["speed"]) * speed_multi
     return Asteroid(kind, pos, vel)
 
 def build_wave(n):
