@@ -1,7 +1,27 @@
 # Orbit Defender
+A small arcade game built with Python and pygame. Control a ship orbiting a planet, 
+shoot asteroids, survive waves that progressively gets difficult, and spend scrap on upgrades.
 
-## Controls
-- A/D to move
-- Space to shoot
-- Enter to start game
-- R to restart game
+## Game Controls
+- **A/D:** Move around the planet
+- **SPACE:** Shoot
+- **1-4:** Buy corresponding upgrade in the shop
+- **ENTER:** Start game
+- **R:** Restart after game over
+
+## Running the game
+1. Install Python.
+2. Install pygame: `python -m pip install pygame`.
+3. From the project folder, run `python main.py`.
+
+## Game files
+- `main.py` - Game loops, input, collisions, UIs, and states
+- `entities.py` - Asteroids and wave builder
+- `assets.py` - image, music, and sfx loader
+- `settings.py` - Game constants, difficulty, and upgrades settings used for balancing
+- `assets/` - Image, sfx, font, and music assets
+- `art/` - Image assets in .ase format
+- `docs/` - Balance changes logs and game design document
+
+## Credits and licenses
+See [CREDITS.md](CREDITS.md) for assets credit and licenses
