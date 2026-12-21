@@ -4,13 +4,14 @@ import math
 import pygame
 
 from settings import (
-    W, H, BG, ASSETS, BULLET_COLOR, CENTER, ORBIT_RADIUS, ROTATE_SPEED, START_ANGLE,
+    W, H, BG, BULLET_COLOR, CENTER, ORBIT_RADIUS, ROTATE_SPEED, START_ANGLE,
     BULLET_SPEED, BULLET_RADIUS, BULLET_SPAWN_OFFSET, BULLET_MAX_DISTANCE,
     FIRE_COOLDOWN, SHAKE_DURATION, SHAKE_STRENGTH, GAME_OVER_SOUND_DELAY,
     SPAWN_INTERVAL, WAVE_BREAK, FIRST_SPAWN_DELAY, ASTEROID_MAX_DISTANCE,
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
     TWIN_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
-    FONT_SIZE, TITLE_SIZE, MUSIC_VOLUME, DEBUG
+    FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
+    MUSIC_FADE_MS, DEBUG
 
 )
 
@@ -19,16 +20,17 @@ screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption('Orbit Defender')
 clock = pygame.time.Clock()
 
-pygame.mixer.music.load(ASSETS / "music" /  "TRHPixelWar1.ogg")
-pygame.mixer.music.set_volume(MUSIC_VOLUME)
-pygame.mixer.music.play(-1)
-
 from assets import (
     KINDS, PLANET_RADIUS, planet, planet_rect, ship, bullet_img, shoot_sounds,
     hit_sound, planet_hit_sound,game_over_sound, start_sound
 )
 
 from entities import Asteroid, spawn_asteroid, build_wave
+
+def play_music(path, volume):
+    pygame.mixer.music.load(path)
+    pygame.mixer.music.set_volume(volume)
+    pygame.mixer.music.play(-1, fade_ms=MUSIC_FADE_MS)
 
 def upgrade_cost(up):
     return up["cost"] + upgrade_levels[up["id"]] * up["growth"]
@@ -79,7 +81,9 @@ overlay = pygame.Surface((W, H), pygame.SRCALPHA)
 overlay.fill((0, 0, 0, 150))
 
 state = "menu"
+last_state = state
 reset_game()
+play_music(MAIN_MUSIC_FILE, MUSIC_VOLUME)
 
 running = True
 while running:
@@ -190,6 +194,13 @@ while running:
         if planet_hp <= 0:
             state ="game_over"
             game_over_timer = GAME_OVER_SOUND_DELAY
+
+    if state != last_state:
+        if state == "shop":
+            play_music(SHOP_MUSIC_FILE, SHOP_MUSIC_VOLUME)
+        elif last_state == "shop":
+            play_music(MAIN_MUSIC_FILE, MUSIC_VOLUME)
+        last_state = state
 
     offset = (0,0)
     if shake_timer > 0:

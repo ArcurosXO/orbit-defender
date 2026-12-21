@@ -53,7 +53,7 @@ PLANET_HIT_VOLUME = 1.0
 GAME_OVER_VOLUME = 1.0
 GAME_OVER_SOUND_DELAY = 0.4
 START_VOLUME = 1.0
-MUSIC_VOLUME = 0.35
+
 
 #Wave constants
 WAVE_BREAK = 3.0
@@ -81,3 +81,10 @@ TWIN_SPACING = 8
 FONT_PATH = ASSETS / "fonts" / "PressStart2P-Regular.ttf"
 FONT_SIZE = 16
 TITLE_SIZE = 48
+
+#music constants
+MAIN_MUSIC_FILE = ASSETS / "music" / "TRHPixelWar1.ogg"
+SHOP_MUSIC_FILE = ASSETS / "music" / "TRHSanctuary.ogg"
+SHOP_MUSIC_VOLUME = 0.35
+MUSIC_FADE_MS = 800
+MUSIC_VOLUME = 0.35
