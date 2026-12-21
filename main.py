@@ -9,7 +9,7 @@ from settings import (
     FIRE_COOLDOWN, SHAKE_DURATION, SHAKE_STRENGTH, GAME_OVER_SOUND_DELAY,
     SPAWN_INTERVAL, WAVE_BREAK, FIRST_SPAWN_DELAY, ASTEROID_MAX_DISTANCE,
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
-    TWIN_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
+    SHOT_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
     FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
     MUSIC_FADE_MS, DEBUG
 
@@ -32,6 +32,12 @@ def play_music(path, volume):
     pygame.mixer.music.set_volume(volume)
     pygame.mixer.music.play(-1, fade_ms=MUSIC_FADE_MS)
 
+UPGRADE_NAMES = {up["id"]: up["name"] for up in UPGRADES}
+
+def is_locked(up):
+    required = up.get("requires")
+    return required is not None and upgrade_levels[required] == 0
+
 def upgrade_cost(up):
     return up["cost"] + upgrade_levels[up["id"]] * up["growth"]
 
@@ -39,7 +45,9 @@ def buy_upgrade(index):
     global scrap, planet_hp, shop_message
     up = UPGRADES[index]
     level = upgrade_levels[up["id"]]
-    if up["max"] is not None and level >= up["max"]:
+    if is_locked(up):
+        shop_message = f"Requires {UPGRADE_NAMES[up['requires']]} first"
+    elif up["max"] is not None and level >= up["max"]:
         shop_message = "Already at max level"
     elif up["id"] == "repair" and planet_hp >= START_HP:
         shop_message = "Planet is already at full health"
@@ -66,7 +74,7 @@ def reset_game():
     game_over_timer = 0
     wave = 1
     to_spawn = build_wave(1)
-    scrap = 0
+    scrap = 120
     upgrade_levels = {up["id"]: 0 for up in UPGRADES}
     shop_message = ""
 
@@ -135,13 +143,12 @@ while running:
             cooldown = fire_cooldown
             random.choice(shoot_sounds).play()
             muzzle = ship_pos + direction * BULLET_SPAWN_OFFSET
-            bullet = pygame.transform.rotate(bullet_img, -(angle + 90))
-            if upgrade_levels["double"] > 0:
-                side = pygame.Vector2(-direction.y, direction.x) * TWIN_SPACING
-                bullets.append([muzzle + side, direction * BULLET_SPEED, bullet])
-                bullets.append([muzzle - side, direction * BULLET_SPEED, bullet])
-            else:
-                bullets.append([muzzle, direction * BULLET_SPEED, bullet])
+            bullet = pygame.transform.rotate(bullet_img, -(angle +90))
+            side = pygame.Vector2(-direction.y, direction.x)
+            shots = 1 + upgrade_levels["double"] + upgrade_levels["triple"]
+            for k in range(shots):
+                offset_px = (k - (shots - 1) / 2) * SHOT_SPACING
+                bullets.append([muzzle + side * offset_px, direction * BULLET_SPEED, bullet])
 
         for bullet in bullets:
             bullet[0] += bullet[1] * dt
@@ -243,8 +250,13 @@ while running:
         for i, up in enumerate(UPGRADES):
             level = upgrade_levels[up["id"]]
             maxed = up["max"] is not None and level >= up["max"]
-            price = "MAX" if maxed else f"{upgrade_cost(up)} scrap"
-            draw_centered(f"{i + 1}. {up['name']} (Level {level}) - {price} - {up['desc']}", font, 290 + i * 45)
+            if maxed:
+                price = "MAXED"
+            elif is_locked(up):
+                price = "LOCKED"
+            else:
+                price = f"{upgrade_cost(up)} scrap"
+            draw_centered(f"{i + 1}. {up['name']} (Level {level}) - {price} - {up['desc']}", font, 270 + i * 42)
         draw_centered(shop_message, font, 500)
         draw_centered(f"Press ENTER to start next wave", font, 560)
     elif state == "game_over":
