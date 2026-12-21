@@ -16,9 +16,9 @@ ORBIT_RADIUS = 210
 ROTATE_SPEED = 180
 START_ANGLE = -90
 SHIP_HITBOX = 0.4
-SHIP_IMMUNE_TIME = 1.0
-SHIP_FIRE_PAUSE = 0.25
-SHIP_STUN_TIME = 0.4
+SHIP_IMMUNE_TIME = 1.5
+SHIP_FIRE_PAUSE = 0.5
+SHIP_STUN_TIME = 0.75
 
 #Bullet constants
 BULLET_SPEED = 650
@@ -72,7 +72,7 @@ WAVES = [
 UPGRADES = [
     {"id": "rapid", "name": "Rapid Fire", "cost": 6, "growth": 12, "max": 8, "desc": "Your ship shoots faster"},
     {"id": "orbit", "name": "Fast Orbit", "cost": 8, "growth": 10, "max": 8, "desc": "Your ship orbits faster"},
-    {"id": "repair", "name": "Repair", "cost": 15, "growth": 0, "max": None, "desc": "Restore 25 HP to your planet"},
+    {"id": "repair", "name": "Repair", "cost": 15, "growth": 10, "max": None, "desc": "Restore 25 HP to your planet"},
     {"id": "double", "name": "Double Shot", "cost": 40, "growth": 0, "max": 1, "desc": "Shoot 2 bullets at once"},
     {"id": "triple", "name": "Triple Shot", "cost": 80, "growth": 0, "max": 1, "desc": "Shoot 3 bullets at once", "requires": "double"}
 ]
