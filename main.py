@@ -11,7 +11,7 @@ from settings import (
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
     SHOT_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
     FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
-    MUSIC_FADE_MS, DEBUG
+    MUSIC_FADE_MS, SHIP_HITBOX, SHIP_IMMUNE_TIME, SHIP_FIRE_PAUSE, SHIP_STUN_TIME, DEBUG
 
 )
 
@@ -63,6 +63,7 @@ def buy_upgrade(index):
 
 def reset_game():
     global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer, wave, to_spawn, scrap, upgrade_levels, shop_message
+    global ship_immune_timer, ship_fire_pause_timer, ship_stun_timer
     bullets = []
     asteroids = []
     cooldown = 0
@@ -72,9 +73,12 @@ def reset_game():
     angle = START_ANGLE
     shake_timer = 0
     game_over_timer = 0
+    ship_immune_timer = 0
+    ship_fire_pause_timer = 0
+    ship_stun_timer = 0
     wave = 1
     to_spawn = build_wave(1)
-    scrap = 120
+    scrap = 0
     upgrade_levels = {up["id"]: 0 for up in UPGRADES}
     shop_message = ""
 
@@ -129,17 +133,21 @@ while running:
         keys = pygame.key.get_pressed()
         rotate_speed = ROTATE_SPEED + FAST_ORBIT_BONUS * upgrade_levels["orbit"]
         fire_cooldown = FIRE_COOLDOWN *  RAPID_FIRE_FACTOR ** upgrade_levels["rapid"]
-        angle += (keys[pygame.K_d] - keys[pygame.K_a]) * rotate_speed * dt
-        ship_x = W // 2 + ORBIT_RADIUS * math.cos(math.radians(angle))
-        ship_y = H // 2 + ORBIT_RADIUS * math.sin(math.radians(angle))
+        if ship_stun_timer <= 0:
+            angle += (keys[pygame.K_d] - keys[pygame.K_a]) * rotate_speed * dt
+            ship_x = W // 2 + ORBIT_RADIUS * math.cos(math.radians(angle))
+            ship_y = H // 2 + ORBIT_RADIUS * math.sin(math.radians(angle))
 
         ship_pos = pygame.Vector2(ship_x, ship_y)
         direction = pygame.Vector2(math.cos(math.radians(angle)), math.sin(math.radians(angle)))
 
         cooldown = max(0, cooldown - dt)
+        ship_immune_timer = max(0, ship_immune_timer - dt)
+        ship_fire_pause_timer = max(0, ship_fire_pause_timer - dt)
+        ship_stun_timer = max(0, ship_stun_timer - dt)
 
         #ship firing mechanism with cooldown
-        if keys[pygame.K_SPACE] and cooldown <= 0:
+        if keys[pygame.K_SPACE] and cooldown <= 0 and ship_fire_pause_timer <= 0 and ship_stun_timer <= 0:
             cooldown = fire_cooldown
             random.choice(shoot_sounds).play()
             muzzle = ship_pos + direction * BULLET_SPAWN_OFFSET
@@ -184,6 +192,18 @@ while running:
                         hit_sound.play()
                     break
 
+        if ship_immune_timer <= 0:
+            ship_radius = ship.get_width() * SHIP_HITBOX
+
+            for a in asteroids[:]:
+                if (ship_pos - a.pos).length() < ship_radius + a.radius:
+                    planet_hit_sound.play()
+                    asteroids.remove(a)
+                    ship_immune_timer = SHIP_IMMUNE_TIME
+                    ship_fire_pause_timer = SHIP_FIRE_PAUSE
+                    ship_stun_timer = SHIP_STUN_TIME
+                    break
+
         for a in asteroids[:]:
             if (a.pos - CENTER).length() < a.radius + PLANET_RADIUS:
                 planet_hp -= KINDS[a.kind]["dmg"]
@@ -222,10 +242,12 @@ while running:
             rect =  a.image.get_rect(center = a.pos)
             world.blit(a.image, rect)
         for bullet in bullets:
-            world.blit(bullet[2], bullet[2].get_rect(center = bullet[0    ]))
-        rotated = pygame.transform.rotate(ship, -(angle + 90))
-        ship_rect = rotated.get_rect(center=(ship_x, ship_y))
-        world.blit(rotated, ship_rect)
+            world.blit(bullet[2], bullet[2].get_rect(center = bullet[0]))
+        ship_visible = (ship_immune_timer <= 0 or int(ship_immune_timer * 10) % 2 == 0)
+        if ship_visible:
+            rotated = pygame.transform.rotate(ship, -(angle + 90))
+            ship_rect = rotated.get_rect(center=(ship_x, ship_y))
+            world.blit(rotated, ship_rect)
 
     screen.fill(BG)
     screen.blit(world, offset)
