@@ -11,7 +11,7 @@ from settings import (
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
     SHOT_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
     FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
-    MUSIC_FADE_MS, SHIP_HITBOX, SHIP_IMMUNE_TIME, SHIP_FIRE_PAUSE, SHIP_STUN_TIME, DEBUG
+    MUSIC_FADE_MS, SHIP_IMMUNE_TIME, SHIP_FIRE_PAUSE, SHIP_STUN_TIME, DEBUG
 
 )
 
@@ -21,7 +21,7 @@ pygame.display.set_caption('Orbit Defender')
 clock = pygame.time.Clock()
 
 from assets import (
-    KINDS, PLANET_RADIUS, planet, planet_rect, ship, bullet_img, shoot_sounds,
+    KINDS, PLANET_RADIUS, SHIP_RADIUS, planet, planet_rect, ship, bullet_img, shoot_sounds,
     hit_sound, planet_hit_sound,game_over_sound, start_sound
 )
 
@@ -135,8 +135,8 @@ while running:
         fire_cooldown = FIRE_COOLDOWN *  RAPID_FIRE_FACTOR ** upgrade_levels["rapid"]
         if ship_stun_timer <= 0:
             angle += (keys[pygame.K_d] - keys[pygame.K_a]) * rotate_speed * dt
-            ship_x = W // 2 + ORBIT_RADIUS * math.cos(math.radians(angle))
-            ship_y = H // 2 + ORBIT_RADIUS * math.sin(math.radians(angle))
+        ship_x = W // 2 + ORBIT_RADIUS * math.cos(math.radians(angle))
+        ship_y = H // 2 + ORBIT_RADIUS * math.sin(math.radians(angle))
 
         ship_pos = pygame.Vector2(ship_x, ship_y)
         direction = pygame.Vector2(math.cos(math.radians(angle)), math.sin(math.radians(angle)))
@@ -151,12 +151,12 @@ while running:
             cooldown = fire_cooldown
             random.choice(shoot_sounds).play()
             muzzle = ship_pos + direction * BULLET_SPAWN_OFFSET
-            bullet = pygame.transform.rotate(bullet_img, -(angle +90))
+            bullet_image = pygame.transform.rotate(bullet_img, -(angle +90))
             side = pygame.Vector2(-direction.y, direction.x)
             shots = 1 + upgrade_levels["double"] + upgrade_levels["triple"]
             for k in range(shots):
                 offset_px = (k - (shots - 1) / 2) * SHOT_SPACING
-                bullets.append([muzzle + side * offset_px, direction * BULLET_SPEED, bullet])
+                bullets.append([muzzle + side * offset_px, direction * BULLET_SPEED, bullet_image])
 
         for bullet in bullets:
             bullet[0] += bullet[1] * dt
@@ -193,10 +193,8 @@ while running:
                     break
 
         if ship_immune_timer <= 0:
-            ship_radius = ship.get_width() * SHIP_HITBOX
-
             for a in asteroids[:]:
-                if (ship_pos - a.pos).length() < ship_radius + a.radius:
+                if (ship_pos - a.pos).length() < SHIP_RADIUS + a.radius:
                     planet_hit_sound.play()
                     asteroids.remove(a)
                     ship_immune_timer = SHIP_IMMUNE_TIME
@@ -254,13 +252,14 @@ while running:
     if state == "shop":
         screen.blit(overlay, (0, 0))
 
-    if DEBUG:
+    if DEBUG and state != "menu":
         pygame.draw.circle(screen, (255, 0, 0), CENTER, PLANET_RADIUS, 1)
+        pygame.draw.circle(screen, (255, 0, 0 ), (ship_x, ship_y), SHIP_RADIUS, 1)
         for a in asteroids:
             pygame.draw.circle(screen, (255, 0, 0), a.pos, a.radius, 1)
 
     if state != "menu":
-        text = font.render(f"Planet HP: {max(planet_hp, 0)}    Score: {score}    Wave: {wave}    Scrap: {scrap}", True, BULLET_COLOR)
+        text = font.render(f"Planet HP: {max(planet_hp, 0)}    Score: {score}    Wave: {wave}    Scrap: {scrap}", False, BULLET_COLOR)
         screen.blit(text, (20,16))
     if state == "menu":
         draw_centered("ORBIT DEFENDER", big_font, 150)
@@ -280,7 +279,7 @@ while running:
                 price = f"{upgrade_cost(up)} scrap"
             draw_centered(f"{i + 1}. {up['name']} (Level {level}) - {price} - {up['desc']}", font, 270 + i * 42)
         draw_centered(shop_message, font, 500)
-        draw_centered(f"Press ENTER to start next wave", font, 560)
+        draw_centered("Press ENTER to start next wave", font, 560)
     elif state == "game_over":
         draw_centered("GAME OVER", big_font, 280)
         draw_centered(f"Final Score: {score}", font, 360)

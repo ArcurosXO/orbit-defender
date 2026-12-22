@@ -2,7 +2,7 @@
 
 import pygame
 from settings import (
-    ASSETS, W, H, SPRITE_SCALE, PLANET_HITBOX, SHOOT_VOLUME,
+    ASSETS, W, H, SPRITE_SCALE, PLANET_HITBOX, SHIP_HITBOX, SHOOT_VOLUME,
     HIT_VOLUME, EXPLODE_SMALL_VOLUME, EXPLODE_LARGE_VOLUME,
     PLANET_HIT_VOLUME, GAME_OVER_VOLUME, START_VOLUME
 )
@@ -12,11 +12,13 @@ planet = pygame.image.load(SPRITES / 'planet.png').convert_alpha()
 planet_rect = planet.get_rect(center = (W//2, H//2))
 PLANET_RADIUS = planet.get_width() * PLANET_HITBOX
 
+
 def load_scaled(name, scale=SPRITE_SCALE):
     img = pygame.image.load(SPRITES / name).convert_alpha()
     return pygame.transform.scale(img, (img.get_width() * scale, img.get_height() * scale))
 
 ship = load_scaled('ship.png')
+SHIP_RADIUS = ship.get_width() * SHIP_HITBOX
 bullet_img = load_scaled('bullet.png')
 
 KINDS = {

@@ -1,4 +1,4 @@
-#game objects: asteroids, ship and the wave builder
+#game objects: asteroids and the wave builder
 import random
 import pygame
 from settings import W, H, SPAWN_MARGIN, CENTER, SPAWN_AIM_JITTER, ASTEROID_HITBOX, WAVES
