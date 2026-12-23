@@ -195,10 +195,12 @@ while running:
         if ship_immune_timer <= 0:
             for a in asteroids[:]:
                 if (ship_pos - a.pos).length() < SHIP_RADIUS + a.radius:
+                    stun_multiplier = {"small": 1.0, "medium": 1.5, "large": 2.0}
+                    asteroids.remove(a)
                     planet_hit_sound.play()
                     ship_immune_timer = SHIP_IMMUNE_TIME
-                    ship_fire_pause_timer = SHIP_FIRE_PAUSE
-                    ship_stun_timer = SHIP_STUN_TIME
+                    ship_fire_pause_timer = SHIP_FIRE_PAUSE * stun_multiplier[a.kind]
+                    ship_stun_timer = SHIP_STUN_TIME * stun_multiplier[a.kind]
                     break
 
         for a in asteroids[:]:
