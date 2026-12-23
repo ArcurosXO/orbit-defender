@@ -8,3 +8,7 @@
 ## v0.3 second balance changes
 - Small and medium asteroids' speed decreased to 70-115 and 55-90 respectively.
 - Large asteroid damage decreased from 30 to 25.
+
+## v0.3 third balance changes
+- Asteroids no longer removed when colliding with the ship
+- reduced fast orbit speed bonus to 12 per level

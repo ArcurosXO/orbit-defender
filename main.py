@@ -196,7 +196,6 @@ while running:
             for a in asteroids[:]:
                 if (ship_pos - a.pos).length() < SHIP_RADIUS + a.radius:
                     planet_hit_sound.play()
-                    asteroids.remove(a)
                     ship_immune_timer = SHIP_IMMUNE_TIME
                     ship_fire_pause_timer = SHIP_FIRE_PAUSE
                     ship_stun_timer = SHIP_STUN_TIME
