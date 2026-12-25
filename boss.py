@@ -15,7 +15,7 @@ def load_boss_sprites(name):
 class Corebreaker:
     def __init__(self, center):
         self.pos = pygame.Vector2(center)
-        self.max_hp = 200
+        self.max_hp = 50
         self.hp = self.max_hp
         self.spread = 0.0
         self.target_spread = 0.0
@@ -121,6 +121,7 @@ class Corebreaker:
         if self.state == "telegraph":
             if distance < self.core_radius + bullet_radius:
                 return "damage"
+            return None
         if distance < self.rock_radius + bullet_radius:
             return "blocked"
         return None
