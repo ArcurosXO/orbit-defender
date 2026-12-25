@@ -1,4 +1,4 @@
-#Boss sprite loader, movement, attacks, health, and other gimmicks
+#Boss sprite loader and class
 
 import pygame
 import math
@@ -25,12 +25,14 @@ class Corebreaker:
         self.core_level = 0
         self.orbit_center = pygame.Vector2(center)
         self.orbit_angle = 0.0
-        self.orbit_radius = 300
+        self.orbit_radius_x = 400
+        self.orbit_radius_y = 400
         self.orbit_speed = 25
         self.rock_radius = 29 * SCALE
         self.core_radius = 9 * SCALE
+        self.attack_ready = False
 
-        self.pos = self.orbit_center +  pygame.Vector2(self.orbit_radius, 0)
+        self.pos = self.orbit_center +  pygame.Vector2(self.orbit_radius_x, 0)
 
         self.rocks = [
             load_boss_sprites("rock_normal.png"),
@@ -65,8 +67,8 @@ class Corebreaker:
                 self.core_level = 1
 
             elif self.state == "charge":
-                self.stage = "telegraph"
-                self.state = 0.5
+                self.state = "telegraph"
+                self.state_timer = 0.5
                 self.core_level = 2
 
             elif self.state == "telegraph":
@@ -75,8 +77,11 @@ class Corebreaker:
                 self.target_spread = 0.0
                 self.core_level = 0
 
+                self.attack_ready = True
+
             elif self.state == "recover":
                 self.state = "idle"
+                self.state_timer = 3.0
 
         self.spread += (self.target_spread - self.spread) * min(1.0, 8 * dt)
         self.ring_angle = (self.ring_angle + 15 * dt) % 360
@@ -84,8 +89,8 @@ class Corebreaker:
         self.orbit_angle = (self.orbit_angle + self.orbit_speed * dt) % 360
         radians = math.radians(self.orbit_angle)
 
-        self.pos_x = (self.orbit_center.x + math.cos(radians) * self.orbit_radius)
-        self.pos_y = (self.orbit_center.y + math.sin(radians) * self.orbit_radius)
+        self.pos.x = self.orbit_center.x + math.cos(radians) * self.orbit_radius_y
+        self.pos.y = self.orbit_center.y + math.sin(radians) * self.orbit_radius_x
 
     def damage_state(self):
         ratio = self.hp / self.max_hp
@@ -107,8 +112,8 @@ class Corebreaker:
                 image = self.right_plate_damaged
             offset = pygame.Vector2(math.cos(math.radians(angle)), math.sin(math.radians(angle))) * self.spread * 9 * SCALE
             surface.blit(image, image.get_rect(center=self.pos + offset))
-            spun = pygame.transform.rotate(self.ring, -self.ring_angle)
-            surface.blit(spun, spun.get_rect(center=self.pos))
+        spun = pygame.transform.rotate(self.ring, -self.ring_angle)
+        surface.blit(spun, spun.get_rect(center=self.pos))
 
     def hit_test(self, bullet_pos, bullet_radius):
         distance = (pygame.Vector2(bullet_pos) - self.pos).length()

@@ -12,7 +12,7 @@ DEBUG = False #toggle True or False to turn hitboxes on or off
 SPRITE_SCALE = 2
 
 #Ship constants
-ORBIT_RADIUS = 210
+ORBIT_RADIUS = 180
 ROTATE_SPEED = 180
 START_ANGLE = -90
 SHIP_HITBOX = 0.4
@@ -91,6 +91,14 @@ TITLE_SIZE = 48
 #music constants
 MAIN_MUSIC_FILE = ASSETS / "music" / "TRHPixelWar1.ogg"
 SHOP_MUSIC_FILE = ASSETS / "music" / "TRHSanctuary.ogg"
+BOSS_MUSIC_FILE = ASSETS / "music" / "TRHRumbleAtTheGates.ogg"
 SHOP_MUSIC_VOLUME = 0.35
-MUSIC_FADE_MS = 800
 MUSIC_VOLUME = 0.35
+BOSS_MUSIC_VOLUME = 0.35
+MUSIC_FADE_MS = 800
+
+#Boss Constants
+BOSS_WAVE_INTERVAL = 5
+BOSS_SCRAP_REWARD = 30
+BOSS_SCORE_REWARD = 500
+BOSS_DEATH_DURATION = 1.2

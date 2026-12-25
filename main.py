@@ -11,7 +11,9 @@ from settings import (
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
     SHOT_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
     FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
-    MUSIC_FADE_MS, SHIP_IMMUNE_TIME, SHIP_FIRE_PAUSE, SHIP_STUN_TIME, DEBUG
+    MUSIC_FADE_MS, SHIP_IMMUNE_TIME, SHIP_FIRE_PAUSE, SHIP_STUN_TIME, BOSS_WAVE_INTERVAL,
+    BOSS_SCORE_REWARD, BOSS_SCRAP_REWARD, BOSS_DEATH_DURATION, BOSS_MUSIC_FILE, BOSS_MUSIC_VOLUME,
+    DEBUG
 
 )
 
@@ -67,7 +69,7 @@ def reset_game():
     global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer
     global wave, to_spawn, scrap, upgrade_levels, shop_message
     global ship_immune_timer, ship_fire_pause_timer, ship_stun_timer
-    global boss
+    global boss, boss_death_timer, boss_death_pos
     bullets = []
     asteroids = []
     cooldown = 0
@@ -85,7 +87,9 @@ def reset_game():
     scrap = 0
     upgrade_levels = {up["id"]: 0 for up in UPGRADES}
     shop_message = ""
-    boss = Corebreaker(CENTER)
+    boss = None
+    boss_death_timer = 0.0
+    boss_death_pos = None
 
 def draw_centered(text, font, y):
     img = font.render(text, False, BULLET_COLOR)
@@ -101,6 +105,7 @@ state = "menu"
 last_state = state
 reset_game()
 play_music(MAIN_MUSIC_FILE, MUSIC_VOLUME)
+current_music = MAIN_MUSIC_FILE
 
 running = True
 while running:
@@ -118,6 +123,8 @@ while running:
                 if event.key == pygame.K_RETURN:
                     state = "playing"
                     spawn_timer = WAVE_BREAK
+                    if wave % BOSS_WAVE_INTERVAL == 0:
+                        boss = Corebreaker(CENTER)
                 elif pygame.K_1 <= event.key < pygame.K_1 + len(UPGRADES):
                     buy_upgrade(event.key - pygame.K_1)
             elif state == "game_over" and event.key == pygame.K_r:
@@ -134,6 +141,9 @@ while running:
             game_over_sound.play()
 
     if state == "playing":
+        boss_death_timer = max(0, boss_death_timer - dt)
+        if boss is not None:
+            boss.update(dt)
         #Inputs that moves the ship
         keys = pygame.key.get_pressed()
         rotate_speed = ROTATE_SPEED + FAST_ORBIT_BONUS * upgrade_levels["orbit"]
@@ -145,6 +155,19 @@ while running:
 
         ship_pos = pygame.Vector2(ship_x, ship_y)
         direction = pygame.Vector2(math.cos(math.radians(angle)), math.sin(math.radians(angle)))
+
+        if boss is not None and boss.attack_ready:
+            aim_direction = ship_pos - boss.pos
+            if aim_direction.length_squared() > 0:
+                aim_direction = aim_direction.normalize()
+                for angle_offset in (-20, 0, 20):
+                    rock_direction = aim_direction.rotate(angle_offset)
+                    velocity = rock_direction * 250
+                    spawn_pos = boss.pos + rock_direction * 90
+                    asteroids.append(Asteroid("small", spawn_pos, velocity))
+                random.choice(shoot_sounds).play()
+                shake_timer = SHAKE_DURATION * 0.5
+            boss.attack_ready = False
 
         cooldown = max(0, cooldown - dt)
         ship_immune_timer = max(0, ship_immune_timer - dt)
@@ -197,6 +220,23 @@ while running:
                         hit_sound.play()
                     break
 
+        if boss is not None:
+            for b in bullets[:]:
+                hit = boss.hit_test(b[0], BULLET_RADIUS)
+                if hit == "damage":
+                    boss.take_damage(1)
+                    bullets.remove(b)
+                    hit_sound.play()
+                elif hit == "blocked":
+                    bullets.remove(b)
+                    hit_sound.play()
+            if boss.hp <= 0:
+                boss_death_pos = boss.pos.copy()
+                boss_death_timer = BOSS_DEATH_DURATION
+                scrap += BOSS_SCRAP_REWARD
+                score += BOSS_SCORE_REWARD
+                boss = None
+
         if ship_immune_timer <= 0:
             for a in asteroids[:]:
                 if (ship_pos - a.pos).length() < SHIP_RADIUS + a.radius:
@@ -215,9 +255,12 @@ while running:
                 planet_hit_sound.play()
                 asteroids.remove(a)
 
-        if not to_spawn and not asteroids:
+        if not to_spawn and not asteroids and boss is None and boss_death_timer <= 0:
             wave += 1
-            to_spawn = build_wave(wave)
+            if wave % BOSS_WAVE_INTERVAL == 0:
+                to_spawn = []
+            else:
+                to_spawn = build_wave(wave)
             bullets = []
             shop_message = ""
             state = "shop"
@@ -226,12 +269,20 @@ while running:
             state ="game_over"
             game_over_timer = GAME_OVER_SOUND_DELAY
 
-    if state != last_state:
-        if state == "shop":
-            play_music(SHOP_MUSIC_FILE, SHOP_MUSIC_VOLUME)
-        elif last_state == "shop":
-            play_music(MAIN_MUSIC_FILE, MUSIC_VOLUME)
-        last_state = state
+    if state == "shop":
+        desired_music = SHOP_MUSIC_FILE
+        volume = SHOP_MUSIC_VOLUME
+    elif state == "playing" and boss is not None:
+        desired_music = BOSS_MUSIC_FILE
+        volume = BOSS_MUSIC_VOLUME
+    else:
+        desired_music = MAIN_MUSIC_FILE
+        volume = MUSIC_VOLUME
+    if desired_music != current_music:
+        play_music(desired_music, volume)
+        current_music = desired_music
+
+    last_state = state
 
     offset = (0,0)
     if shake_timer > 0:
@@ -242,9 +293,11 @@ while running:
     world.blit(planet, planet_rect)
 
     if state != "menu":
-        for a  in asteroids:
+        for a in asteroids:
             rect =  a.image.get_rect(center = a.pos)
             world.blit(a.image, rect)
+        if boss is not None:
+            boss.draw(world)
         for bullet in bullets:
             world.blit(bullet[2], bullet[2].get_rect(center = bullet[0]))
         ship_visible = (ship_immune_timer <= 0 or int(ship_immune_timer * 10) % 2 == 0)
@@ -253,8 +306,27 @@ while running:
             ship_rect = rotated.get_rect(center=(ship_x, ship_y))
             world.blit(rotated, ship_rect)
 
+    if boss_death_timer > 0 and boss_death_pos is not None:
+        progress = 1 - boss_death_timer / BOSS_DEATH_DURATION
+        radius = max(1, int(80 * progress))
+        pygame.draw.circle(world, (255, 200, 87), boss_death_pos, radius, 4)
+
     screen.fill(BG)
     screen.blit(world, offset)
+
+    if boss is not None and state == "playing":
+        hp_ratio = boss.hp / boss.max_hp
+        bar_width = 400
+        bar_height = 18
+        bar_x = (W - bar_width) // 2
+        bar_y = H - 40
+        pygame.draw.rect(screen, (65, 49, 100), (bar_x, bar_y, bar_width, bar_height))
+        pygame.draw.rect(screen, (232, 163, 61), (bar_x, bar_y, int(bar_width * hp_ratio), bar_height))
+        pygame.draw.rect(screen, (204, 220, 201), (bar_x, bar_y, bar_width, bar_height), 2)
+        boss_name = font.render("COREBREAKER", False, BULLET_COLOR)
+        name_rect = boss_name.get_rect(midbottom = (W // 2, bar_y - 5))
+        screen.blit(boss_name, name_rect)
+
     if state == "shop":
         screen.blit(overlay, (0, 0))
 
