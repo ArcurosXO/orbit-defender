@@ -20,6 +20,7 @@ shoot asteroids, survive waves that progressively gets difficult, and spend scra
 - `assets.py` - image, music, and sfx loader
 - `settings.py` - Game constants, difficulty, and upgrades settings used for balancing
 - `assets/` - Image, sfx, font, and music assets
+- `art/` - Image assets in .ase format
 - `docs/` - Balance changes logs and game design document
 
 ## Credits and licenses
