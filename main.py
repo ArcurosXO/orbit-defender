@@ -27,6 +27,8 @@ from assets import (
 
 from entities import Asteroid, spawn_asteroid, build_wave
 
+from boss import Corebreaker
+
 def play_music(path, volume):
     pygame.mixer.music.load(path)
     pygame.mixer.music.set_volume(volume)
@@ -62,8 +64,10 @@ def buy_upgrade(index):
         start_sound.play()
 
 def reset_game():
-    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer, wave, to_spawn, scrap, upgrade_levels, shop_message
+    global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer
+    global wave, to_spawn, scrap, upgrade_levels, shop_message
     global ship_immune_timer, ship_fire_pause_timer, ship_stun_timer
+    global boss
     bullets = []
     asteroids = []
     cooldown = 0
@@ -81,6 +85,7 @@ def reset_game():
     scrap = 0
     upgrade_levels = {up["id"]: 0 for up in UPGRADES}
     shop_message = ""
+    boss = Corebreaker(CENTER)
 
 def draw_centered(text, font, y):
     img = font.render(text, False, BULLET_COLOR)
