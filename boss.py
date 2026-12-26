@@ -9,7 +9,6 @@ SCALE = 2
 
 def load_boss_sprites(name):
     img = pygame.image.load(BOSS_DIR / name).convert_alpha()
-
     return pygame.transform.scale(img, (img.get_width() * SCALE, img.get_height() * SCALE))
 
 class Corebreaker:
@@ -22,11 +21,12 @@ class Corebreaker:
         self.ring_angle = 0.0
         self.state = "idle"
         self.state_timer  = 3.0
+        self.hit_flash_timer = 0.0
         self.core_level = 0
         self.orbit_center = pygame.Vector2(center)
         self.orbit_angle = 0.0
         self.orbit_radius_x = 400
-        self.orbit_radius_y = 400
+        self.orbit_radius_y = 280
         self.orbit_speed = 25
         self.rock_radius = 29 * SCALE
         self.core_radius = 9 * SCALE
@@ -57,8 +57,8 @@ class Corebreaker:
         self.ring = load_boss_sprites("ring.png")
 
     def update(self, dt):
+        self.hit_flash_timer = max(0, self.hit_flash_timer - dt)
         self.state_timer -= dt
-
         if self.state_timer <= 0:
             if self.state == "idle":
                 self.state = "charge"
@@ -68,7 +68,7 @@ class Corebreaker:
 
             elif self.state == "charge":
                 self.state = "telegraph"
-                self.state_timer = 0.5
+                self.state_timer = 1.5
                 self.core_level = 2
 
             elif self.state == "telegraph":
@@ -89,8 +89,8 @@ class Corebreaker:
         self.orbit_angle = (self.orbit_angle + self.orbit_speed * dt) % 360
         radians = math.radians(self.orbit_angle)
 
-        self.pos.x = self.orbit_center.x + math.cos(radians) * self.orbit_radius_y
-        self.pos.y = self.orbit_center.y + math.sin(radians) * self.orbit_radius_x
+        self.pos.x = self.orbit_center.x + math.cos(radians) * self.orbit_radius_x
+        self.pos.y = self.orbit_center.y + math.sin(radians) * self.orbit_radius_y
 
     def damage_state(self):
         ratio = self.hp / self.max_hp
@@ -104,6 +104,9 @@ class Corebreaker:
     def draw(self, surface):
         stage = self.damage_state()
         rock = self.rocks[stage]
+        if self.hit_flash_timer > 0:
+            rock = rock.copy()
+            rock.fill((100, 100, 100, 0), special_flags=pygame.BLEND_RGBA_ADD)
         surface.blit(rock, rock.get_rect(center=self.pos))
         core = self.cores[self.core_level]
         surface.blit(core, core.get_rect(center=self.pos))
@@ -128,3 +131,4 @@ class Corebreaker:
 
     def take_damage(self, amount):
         self.hp = max(0, self.hp - amount)
+        self.hit_flash_timer = 0.10

@@ -4,7 +4,9 @@ import pygame
 from settings import (
     ASSETS, W, H, SPRITE_SCALE, PLANET_HITBOX, SHIP_HITBOX, SHOOT_VOLUME,
     HIT_VOLUME, EXPLODE_SMALL_VOLUME, EXPLODE_LARGE_VOLUME,
-    PLANET_HIT_VOLUME, GAME_OVER_VOLUME, START_VOLUME
+    PLANET_HIT_VOLUME, GAME_OVER_VOLUME, START_VOLUME, BOSS_PLATES_VOLUME,
+    BOSS_CHARGE_VOLUME, BOSS_ATTACK_VOLUME, BOSS_BLOCKED_VOLUME,
+    BOSS_CRACKED_VOLUME, BOSS_DEATH_VOLUME
 )
 SPRITES = ASSETS / "sprites"
 #image assets
@@ -42,6 +44,14 @@ explode_large = load_sound("explode_large.wav", EXPLODE_LARGE_VOLUME)
 planet_hit_sound =  load_sound("planet_hit.wav", PLANET_HIT_VOLUME)
 game_over_sound = load_sound("game_over.wav", GAME_OVER_VOLUME)
 start_sound = load_sound("start.wav", START_VOLUME)
+
+#boss sfx
+plates_open_sound = load_sound("plates_open.wav", PLANET_HITBOX)
+boss_charge_sound = load_sound("boss_charge.wav", BOSS_CHARGE_VOLUME)
+boss_attack_sound = load_sound("boss_attack.wav", BOSS_ATTACK_VOLUME)
+boss_blocked_sound = load_sound("boss_blocked.wav", BOSS_BLOCKED_VOLUME)
+boss_crack_sound = load_sound("boss_crack.wav", BOSS_CRACKED_VOLUME)
+boss_death_sound = load_sound("boss_death.wav", BOSS_DEATH_VOLUME)
 
 KINDS["large"]["sound"] = explode_large
 KINDS["medium"]["sound"] = explode_small

@@ -24,7 +24,8 @@ clock = pygame.time.Clock()
 
 from assets import (
     KINDS, PLANET_RADIUS, SHIP_RADIUS, planet, planet_rect, ship, bullet_img, shoot_sounds,
-    hit_sound, planet_hit_sound,game_over_sound, start_sound
+    hit_sound, planet_hit_sound,game_over_sound, start_sound, plates_open_sound, boss_charge_sound,
+    boss_attack_sound, boss_blocked_sound, boss_crack_sound, boss_death_sound
 )
 
 from entities import Asteroid, spawn_asteroid, build_wave
@@ -70,6 +71,7 @@ def reset_game():
     global wave, to_spawn, scrap, upgrade_levels, shop_message
     global ship_immune_timer, ship_fire_pause_timer, ship_stun_timer
     global boss, boss_death_timer, boss_death_pos
+    boss_charge_sound.stop()
     bullets = []
     asteroids = []
     cooldown = 0
@@ -143,8 +145,15 @@ while running:
     if state == "playing":
         boss_death_timer = max(0, boss_death_timer - dt)
         if boss is not None:
+            previus_state = boss.state
             boss.update(dt)
-        #Inputs that moves the ship
+            if boss.state != previus_state:
+                if boss.state == "charge":
+                    plates_open_sound.play()
+                    boss_charge_sound.play(loops=-1)
+                elif boss.state == "recover":
+                    boss_charge_sound.stop()
+
         keys = pygame.key.get_pressed()
         rotate_speed = ROTATE_SPEED + FAST_ORBIT_BONUS * upgrade_levels["orbit"]
         fire_cooldown = FIRE_COOLDOWN *  RAPID_FIRE_FACTOR ** upgrade_levels["rapid"]
@@ -165,7 +174,7 @@ while running:
                     velocity = rock_direction * 250
                     spawn_pos = boss.pos + rock_direction * 90
                     asteroids.append(Asteroid("small", spawn_pos, velocity))
-                random.choice(shoot_sounds).play()
+                boss_attack_sound.play()
                 shake_timer = SHAKE_DURATION * 0.5
             boss.attack_ready = False
 
@@ -224,17 +233,23 @@ while running:
             for b in bullets[:]:
                 hit = boss.hit_test(b[0], BULLET_RADIUS)
                 if hit == "damage":
-                    boss.take_damage(1)
+                    previous_stage = boss.damage_state()
+                    boss.take_damage()
+                    if boss.hp > 0 and boss.damage_state() != previous_stage:
+                        boss_crack_sound.play()
                     bullets.remove(b)
                     hit_sound.play()
                 elif hit == "blocked":
                     bullets.remove(b)
-                    hit_sound.play()
+                    boss_blocked_sound.play()
             if boss.hp <= 0:
                 boss_death_pos = boss.pos.copy()
                 boss_death_timer = BOSS_DEATH_DURATION
                 scrap += BOSS_SCRAP_REWARD
                 score += BOSS_SCORE_REWARD
+                boss_charge_sound.stop()
+                boss_death_sound.play()
+                shake_timer = SHAKE_DURATION
                 boss = None
 
         if ship_immune_timer <= 0:
@@ -266,6 +281,7 @@ while running:
             state = "shop"
 
         if planet_hp <= 0:
+            boss_charge_sound.stop()
             state ="game_over"
             game_over_timer = GAME_OVER_SOUND_DELAY
 
@@ -335,6 +351,13 @@ while running:
         pygame.draw.circle(screen, (255, 0, 0 ), (ship_x, ship_y), SHIP_RADIUS, 1)
         for a in asteroids:
             pygame.draw.circle(screen, (255, 0, 0), a.pos, a.radius, 1)
+        if boss is not None:
+            debug_pos = boss.pos + pygame.Vector2(offset)
+            if boss.state == "telegraph":
+                pygame.draw.circle(screen, (0, 255, 0), debug_pos, boss.core_radius, 1)
+            else:
+                pygame.draw.circle(screen, (255, 0, 0), debug_pos, boss.core_radius, 1)
+
 
     if state != "menu":
         text = font.render(f"Planet HP: {max(planet_hp, 0)}    Score: {score}    Wave: {wave}    Scrap: {scrap}", False, BULLET_COLOR)
