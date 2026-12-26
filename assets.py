@@ -46,7 +46,7 @@ game_over_sound = load_sound("game_over.wav", GAME_OVER_VOLUME)
 start_sound = load_sound("start.wav", START_VOLUME)
 
 #boss sfx
-plates_open_sound = load_sound("plates_open.wav", PLANET_HITBOX)
+plates_open_sound = load_sound("plates_open.wav", BOSS_PLATES_VOLUME)
 boss_charge_sound = load_sound("boss_charge.wav", BOSS_CHARGE_VOLUME)
 boss_attack_sound = load_sound("boss_attack.wav", BOSS_ATTACK_VOLUME)
 boss_blocked_sound = load_sound("boss_blocked.wav", BOSS_BLOCKED_VOLUME)

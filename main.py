@@ -234,7 +234,7 @@ while running:
                 hit = boss.hit_test(b[0], BULLET_RADIUS)
                 if hit == "damage":
                     previous_stage = boss.damage_state()
-                    boss.take_damage()
+                    boss.take_damage(1)
                     if boss.hp > 0 and boss.damage_state() != previous_stage:
                         boss_crack_sound.play()
                     bullets.remove(b)
