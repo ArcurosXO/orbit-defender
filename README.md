@@ -19,6 +19,7 @@ shoot asteroids, survive waves that progressively gets difficult, and spend scra
 - `entities.py` - Asteroids and wave builder
 - `assets.py` - image, music, and sfx loader
 - `settings.py` - Game constants, difficulty, and upgrades settings used for balancing
+- `boss.py` - contains boss classes and its related functions
 - `assets/` - Image, sfx, font, and music assets
 - `art/` - Image assets in .ase format
 - `docs/` - Balance changes logs and game design document
