@@ -126,7 +126,7 @@ while running:
                     state = "playing"
                     spawn_timer = WAVE_BREAK
                     if wave % BOSS_WAVE_INTERVAL == 0:
-                        boss = Corebreaker(CENTER)
+                        boss = Corebreaker(CENTER, wave)
                 elif pygame.K_1 <= event.key < pygame.K_1 + len(UPGRADES):
                     buy_upgrade(event.key - pygame.K_1)
             elif state == "game_over" and event.key == pygame.K_r:
@@ -234,7 +234,7 @@ while running:
                 hit = boss.hit_test(b[0], BULLET_RADIUS)
                 if hit == "damage":
                     previous_stage = boss.damage_state()
-                    boss.take_damage(1)
+                    boss.take_damage(2)
                     if boss.hp > 0 and boss.damage_state() != previous_stage:
                         boss_crack_sound.play()
                     bullets.remove(b)
@@ -255,7 +255,7 @@ while running:
         if ship_immune_timer <= 0:
             for a in asteroids[:]:
                 if (ship_pos - a.pos).length() < SHIP_RADIUS + a.radius:
-                    stun_multiplier = {"small": 1.0, "medium": 1.5, "large": 2.0}
+                    stun_multiplier = {"small": 1.0, "medium": 1.5, "large": 2.5}
                     asteroids.remove(a)
                     planet_hit_sound.play()
                     ship_immune_timer = SHIP_IMMUNE_TIME
@@ -378,7 +378,11 @@ while running:
                 price = "LOCKED"
             else:
                 price = f"{upgrade_cost(up)} scrap"
-            draw_centered(f"{i + 1}. {up['name']} (Level {level}) - {price} - {up['desc']}", font, 270 + i * 42)
+            if up["id"] == "repair":
+                upgrade_label = f"{i + 1}. {up['name']} - {price} - {up['desc']}"
+            else:
+                upgrade_label = f"{i + 1}. {up['name']} (Level {level}) - {price} - {up['desc']}"
+            draw_centered(upgrade_label, font, 270 + i  * 42)
         draw_centered(shop_message, font, 500)
         draw_centered("Press ENTER to start next wave", font, 560)
     elif state == "game_over":

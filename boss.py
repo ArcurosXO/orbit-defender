@@ -3,6 +3,7 @@
 import pygame
 import math
 from pathlib import Path
+from settings import BOSS_WAVE_INTERVAL
 
 BOSS_DIR = Path(__file__).parent / "assets" / "sprites" / "corebreaker"
 SCALE = 2
@@ -12,9 +13,10 @@ def load_boss_sprites(name):
     return pygame.transform.scale(img, (img.get_width() * SCALE, img.get_height() * SCALE))
 
 class Corebreaker:
-    def __init__(self, center):
+    def __init__(self, center, wave):
         self.pos = pygame.Vector2(center)
-        self.max_hp = 50
+        boss_hp_scaling = wave // BOSS_WAVE_INTERVAL
+        self.max_hp = 60 + (boss_hp_scaling - 1) * 15
         self.hp = self.max_hp
         self.spread = 0.0
         self.target_spread = 0.0

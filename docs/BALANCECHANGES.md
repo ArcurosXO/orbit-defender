@@ -12,3 +12,8 @@
 ## v0.3 third balance changes
 - Asteroids no longer removed when colliding with the ship
 - reduced fast orbit speed bonus to 12 per level
+
+# v0.3 fourth balance changes
+- Added boss hp scaling
+- Small asteroid speed decreased to 65-105
+- Large asteroid stun time increased to 2.5 seconds

@@ -26,7 +26,7 @@ bullet_img = load_scaled('bullet.png')
 KINDS = {
     "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 3, "dmg": 25, "pts": 30, "scrap": 4, "speed": (40, 70), "split": "medium"},
     "medium": {"imgs": [load_scaled("asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "scrap": 2, "speed": (55, 90), "split": "small"},
-    "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "scrap": 1, "speed": (70, 115), "split": None},
+    "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "scrap": 1, "speed": (65, 105), "split": None},
 }
 
 #sound assets
