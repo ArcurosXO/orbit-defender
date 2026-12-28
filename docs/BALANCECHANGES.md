@@ -17,3 +17,7 @@
 - Added boss hp scaling
 - Small asteroid speed decreased to 65-105
 - Large asteroid stun time increased to 2.5 seconds
+
+# v0.3 fifth balance changes
+- Increased large asteroid hp to 4
+- Added boss scrap reward scaling

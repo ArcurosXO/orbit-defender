@@ -245,7 +245,8 @@ while running:
             if boss.hp <= 0:
                 boss_death_pos = boss.pos.copy()
                 boss_death_timer = BOSS_DEATH_DURATION
-                scrap += BOSS_SCRAP_REWARD
+                boss_number = wave // BOSS_WAVE_INTERVAL
+                scrap += BOSS_SCRAP_REWARD + (boss_number - 1) *10
                 score += BOSS_SCORE_REWARD
                 boss_charge_sound.stop()
                 boss_death_sound.play()
