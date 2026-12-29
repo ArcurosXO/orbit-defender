@@ -27,8 +27,8 @@ class Corebreaker:
         self.core_level = 0
         self.orbit_center = pygame.Vector2(center)
         self.orbit_angle = 0.0
-        self.orbit_radius_x = 400
-        self.orbit_radius_y = 280
+        self.orbit_radius_x = 430
+        self.orbit_radius_y = 300
         self.orbit_speed = 25
         self.rock_radius = 29 * SCALE
         self.core_radius = 9 * SCALE

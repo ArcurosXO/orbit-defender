@@ -21,3 +21,4 @@
 # v0.3 fifth balance changes
 - Increased large asteroid hp to 4
 - Added boss scrap reward scaling
+- Decreased large asteroid speed to 35-55
