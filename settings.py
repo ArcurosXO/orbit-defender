@@ -92,9 +92,11 @@ TITLE_SIZE = 48
 MAIN_MUSIC_FILE = ASSETS / "music" / "TRHPixelWar1.ogg"
 SHOP_MUSIC_FILE = ASSETS / "music" / "TRHSanctuary.ogg"
 BOSS_MUSIC_FILE = ASSETS / "music" / "TRHRumbleAtTheGates.ogg"
+MENU_MUSIC_FILE = ASSETS / "music" / "TRHThreeRedHearts.ogg"
 SHOP_MUSIC_VOLUME = 0.35
-MUSIC_VOLUME = 0.35
+MAIN_MUSIC_VOLUME = 0.35
 BOSS_MUSIC_VOLUME = 0.35
+MENU_MUSIC_VOLUME = 0.30
 MUSIC_FADE_MS = 800
 
 #Boss Constants

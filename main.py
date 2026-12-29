@@ -10,10 +10,10 @@ from settings import (
     SPAWN_INTERVAL, WAVE_BREAK, FIRST_SPAWN_DELAY, ASTEROID_MAX_DISTANCE,
     SPLIT_ANGLE, SPLIT_SPEED_MULT, START_HP, UPGRADES, RAPID_FIRE_FACTOR, FAST_ORBIT_BONUS,
     SHOT_SPACING, REPAIR_AMOUNT, MIN_SPAWN_INTERVAL, SPEED_RAMP, SPAWN_RAMP, FONT_PATH,
-    FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
+    FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MAIN_MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
     MUSIC_FADE_MS, SHIP_IMMUNE_TIME, SHIP_FIRE_PAUSE, SHIP_STUN_TIME, BOSS_WAVE_INTERVAL,
     BOSS_SCORE_REWARD, BOSS_SCRAP_REWARD, BOSS_DEATH_DURATION, BOSS_MUSIC_FILE, BOSS_MUSIC_VOLUME,
-    DEBUG
+    MENU_MUSIC_FILE, MENU_MUSIC_VOLUME, DEBUG
 
 )
 
@@ -106,8 +106,8 @@ overlay.fill((0, 0, 0, 150))
 state = "menu"
 last_state = state
 reset_game()
-play_music(MAIN_MUSIC_FILE, MUSIC_VOLUME)
-current_music = MAIN_MUSIC_FILE
+play_music(MENU_MUSIC_FILE, MENU_MUSIC_VOLUME)
+current_music = MENU_MUSIC_FILE
 
 running = True
 while running:
@@ -117,7 +117,22 @@ while running:
         if event.type == pygame.QUIT:
             running = False
         if event.type == pygame.KEYDOWN:
-            if state == "menu" and event.key == pygame.K_RETURN:
+            if event.key == pygame.K_ESCAPE and state == "playing":
+                state = "paused"
+                pygame.mixer.music.pause()
+                pygame.mixer.pause()
+            elif event.key == pygame.K_ESCAPE and state == "paused":
+                state = "playing"
+                pygame.mixer.music.unpause()
+                pygame.mixer.unpause()
+            elif state == "paused" and event.key == pygame.K_m:
+                pygame.mixer.unpause()
+                boss_charge_sound.stop()
+                pygame.mixer.stop()
+                pygame.mixer.music.unpause()
+                reset_game()
+                state = "menu"
+            elif state == "menu" and event.key == pygame.K_RETURN:
                 reset_game()
                 start_sound.play()
                 state = "playing"
@@ -134,8 +149,8 @@ while running:
                 start_sound.play()
                 state = "playing"
 
-
-    shake_timer = max(0, shake_timer - dt)
+    if state != "paused":
+        shake_timer = max(0, shake_timer - dt)
 
     if game_over_timer > 0:
         game_over_timer -= dt
@@ -286,18 +301,22 @@ while running:
             state ="game_over"
             game_over_timer = GAME_OVER_SOUND_DELAY
 
-    if state == "shop":
-        desired_music = SHOP_MUSIC_FILE
-        volume = SHOP_MUSIC_VOLUME
-    elif state == "playing" and boss is not None:
-        desired_music = BOSS_MUSIC_FILE
-        volume = BOSS_MUSIC_VOLUME
-    else:
-        desired_music = MAIN_MUSIC_FILE
-        volume = MUSIC_VOLUME
-    if desired_music != current_music:
-        play_music(desired_music, volume)
-        current_music = desired_music
+    if state != "paused":
+        if state == "menu":
+            desired_music = MENU_MUSIC_FILE
+            volume = MENU_MUSIC_VOLUME
+        elif state == "shop":
+            desired_music = SHOP_MUSIC_FILE
+            volume = SHOP_MUSIC_VOLUME
+        elif state == "playing" and boss is not None:
+            desired_music = BOSS_MUSIC_FILE
+            volume = BOSS_MUSIC_VOLUME
+        else:
+            desired_music = MAIN_MUSIC_FILE
+            volume = MAIN_MUSIC_VOLUME
+        if desired_music != current_music:
+            play_music(desired_music, volume)
+            current_music = desired_music
 
     last_state = state
 
@@ -330,6 +349,9 @@ while running:
 
     screen.fill(BG)
     screen.blit(world, offset)
+
+    if state == "paused":
+        screen.blit(overlay, (0, 0))
 
     if boss is not None and state == "playing":
         hp_ratio = boss.hp / boss.max_hp
@@ -386,6 +408,10 @@ while running:
             draw_centered(upgrade_label, font, 270 + i  * 42)
         draw_centered(shop_message, font, 500)
         draw_centered("Press ENTER to start next wave", font, 560)
+    elif state == "paused":
+        draw_centered("PAUSED", big_font, 280)
+        draw_centered("Press ESC to resume", font, 360)
+        draw_centered("Press M to return to main menu", font, 420)
     elif state == "game_over":
         draw_centered("GAME OVER", big_font, 280)
         draw_centered(f"Final Score: {score}", font, 360)
