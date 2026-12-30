@@ -231,6 +231,7 @@ while running:
                 if (b[0] - a.pos).length() < a.radius + BULLET_RADIUS:
                     bullets.remove(b)
                     a.hp -= 1
+                    hit_sound.play()
                     if a.hp <= 0:
                         KINDS[a.kind]["sound"].play()
                         asteroids.remove(a)
@@ -240,8 +241,6 @@ while running:
                         if child:
                             for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
                                 asteroids.append(Asteroid(child, a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
-                    else:
-                        hit_sound.play()
                     break
 
         if boss is not None:
@@ -405,12 +404,12 @@ while running:
                 upgrade_label = f"{up['name']} - {price} - {up['desc']}"
             else:
                 upgrade_label = f"{up['name']} (Level {level}) - {price} - {up['desc']}"
-            label_rect =  draw_centered(upgrade_label, font, 270 + i * 42)
+            label_rect =  draw_centered(upgrade_label, font, 250 + i * 33)
             icon = upgrade_icons[up["id"]]
             icon_rect = icon.get_rect(midright = (label_rect.left - 12, label_rect.centery))
             screen.blit(icon, icon_rect)
-        draw_centered(shop_message, font, 500)
-        draw_centered("Press ENTER to start next wave", font, 560)
+        draw_centered(shop_message, font, 560)
+        draw_centered("Press ENTER to start next wave", font, 620)
     elif state == "paused":
         draw_centered("PAUSED", big_font, 280)
         draw_centered("Press ESC to resume", font, 360)

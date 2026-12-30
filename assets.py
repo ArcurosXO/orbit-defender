@@ -10,10 +10,10 @@ from settings import (
 )
 SPRITES = ASSETS / "sprites"
 #image assets
-background = pygame.image.load(SPRITES / "background.png").convert()
+background = pygame.image.load(SPRITES / "bg/background.png").convert()
 background = pygame.transform.scale(background, (W, H))
 
-planet = pygame.image.load(SPRITES / 'planet.png').convert_alpha()
+planet = pygame.image.load(SPRITES / 'player/planet.png').convert_alpha()
 planet_rect = planet.get_rect(center = (W//2, H//2))
 PLANET_RADIUS = planet.get_width() * PLANET_HITBOX
 
@@ -22,22 +22,27 @@ def load_scaled(name, scale=SPRITE_SCALE):
     img = pygame.image.load(SPRITES / name).convert_alpha()
     return pygame.transform.scale(img, (img.get_width() * scale, img.get_height() * scale))
 
-ship = load_scaled('ship.png')
+ship = load_scaled('player/ship.png')
 SHIP_RADIUS = ship.get_width() * SHIP_HITBOX
-bullet_img = load_scaled('bullet.png')
+bullet_img = load_scaled('player/bullet.png')
 
 upgrade_icons = {
     "rapid": load_scaled("shopicons/rapid_fire.png"),
     "orbit": load_scaled("shopicons/fast_orbit.png"),
     "repair": load_scaled("shopicons/repair.png"),
+    "shield": load_scaled("shopicons/planet_shield.png"),
+    "salvage": load_scaled("shopicons/salvage_bonus.png"),
+    "pierce": load_scaled("shopicons/piercing_shot.png"),
     "double": load_scaled("shopicons/double_shot.png"),
-    "triple": load_scaled("shopicons/triple_shot.png")
+    "triple": load_scaled("shopicons/triple_shot.png"),
+    "stabilizer": load_scaled("shopicons/stabilizer.png"),
+
 }
 
 KINDS = {
-    "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 4, "dmg": 25, "pts": 30, "scrap": 4, "speed": (35, 55), "split": "medium"},
-    "medium": {"imgs": [load_scaled("asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "scrap": 2, "speed": (55, 90), "split": "small"},
-    "small": {"imgs": [load_scaled("asteroidsmall1.png"), load_scaled("asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "scrap": 1, "speed": (65, 105), "split": None},
+    "large": {"imgs": [load_scaled("asteroids/wave/asteroidlarge.png")], "hp": 4, "dmg": 25, "pts": 30, "scrap": 4, "speed": (35, 55), "split": "medium"},
+    "medium": {"imgs": [load_scaled("asteroids/wave/asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "scrap": 2, "speed": (55, 90), "split": "small"},
+    "small": {"imgs": [load_scaled("asteroids/wave/asteroidsmall1.png"), load_scaled("asteroids/wave/asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "scrap": 1, "speed": (65, 105), "split": None},
 }
 
 #sound assets
