@@ -10,6 +10,9 @@ from settings import (
 )
 SPRITES = ASSETS / "sprites"
 #image assets
+background = pygame.image.load(SPRITES / "background.png").convert()
+background = pygame.transform.scale(background, (W, H))
+
 planet = pygame.image.load(SPRITES / 'planet.png').convert_alpha()
 planet_rect = planet.get_rect(center = (W//2, H//2))
 PLANET_RADIUS = planet.get_width() * PLANET_HITBOX
@@ -22,6 +25,14 @@ def load_scaled(name, scale=SPRITE_SCALE):
 ship = load_scaled('ship.png')
 SHIP_RADIUS = ship.get_width() * SHIP_HITBOX
 bullet_img = load_scaled('bullet.png')
+
+upgrade_icons = {
+    "rapid": load_scaled("shopicons/rapid_fire.png"),
+    "orbit": load_scaled("shopicons/fast_orbit.png"),
+    "repair": load_scaled("shopicons/repair.png"),
+    "double": load_scaled("shopicons/double_shot.png"),
+    "triple": load_scaled("shopicons/triple_shot.png")
+}
 
 KINDS = {
     "large": {"imgs": [load_scaled("asteroidlarge.png")], "hp": 4, "dmg": 25, "pts": 30, "scrap": 4, "speed": (35, 55), "split": "medium"},

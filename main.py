@@ -23,9 +23,9 @@ pygame.display.set_caption('Orbit Defender')
 clock = pygame.time.Clock()
 
 from assets import (
-    KINDS, PLANET_RADIUS, SHIP_RADIUS, planet, planet_rect, ship, bullet_img, shoot_sounds,
-    hit_sound, planet_hit_sound,game_over_sound, start_sound, plates_open_sound, boss_charge_sound,
-    boss_attack_sound, boss_blocked_sound, boss_crack_sound, boss_death_sound
+    KINDS, PLANET_RADIUS, SHIP_RADIUS, planet, planet_rect, ship, background, bullet_img, upgrade_icons,
+    shoot_sounds, hit_sound, planet_hit_sound,game_over_sound, start_sound, plates_open_sound,
+    boss_charge_sound, boss_attack_sound, boss_blocked_sound, boss_crack_sound, boss_death_sound
 )
 
 from entities import Asteroid, spawn_asteroid, build_wave
@@ -95,7 +95,7 @@ def reset_game():
 
 def draw_centered(text, font, y):
     img = font.render(text, False, BULLET_COLOR)
-    screen.blit(img, img.get_rect(center = (W // 2, y)))
+    return screen.blit(img, img.get_rect(center = (W // 2, y)))
 
 font = pygame.font.Font(FONT_PATH, FONT_SIZE)
 big_font = pygame.font.Font(FONT_PATH, TITLE_SIZE)
@@ -325,7 +325,7 @@ while running:
         strength = SHAKE_STRENGTH * (shake_timer / SHAKE_DURATION)
         offset = (round(random.uniform(-strength, strength)),
                   round(random.uniform(-strength, strength)))
-    world.fill(BG)
+    world.blit(background, (0, 0))
     world.blit(planet, planet_rect)
 
     if state != "menu":
@@ -402,10 +402,13 @@ while running:
             else:
                 price = f"{upgrade_cost(up)} scrap"
             if up["id"] == "repair":
-                upgrade_label = f"{i + 1}. {up['name']} - {price} - {up['desc']}"
+                upgrade_label = f"{up['name']} - {price} - {up['desc']}"
             else:
-                upgrade_label = f"{i + 1}. {up['name']} (Level {level}) - {price} - {up['desc']}"
-            draw_centered(upgrade_label, font, 270 + i  * 42)
+                upgrade_label = f"{up['name']} (Level {level}) - {price} - {up['desc']}"
+            label_rect =  draw_centered(upgrade_label, font, 270 + i * 42)
+            icon = upgrade_icons[up["id"]]
+            icon_rect = icon.get_rect(midright = (label_rect.left - 12, label_rect.centery))
+            screen.blit(icon, icon_rect)
         draw_centered(shop_message, font, 500)
         draw_centered("Press ENTER to start next wave", font, 560)
     elif state == "paused":
