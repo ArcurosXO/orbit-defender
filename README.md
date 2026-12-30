@@ -5,7 +5,7 @@ shoot asteroids, survive waves that progressively gets difficult, and spend scra
 ## Game Controls
 - **A/D:** Move around the planet
 - **SPACE:** Shoot
-- **1-5:** Buy corresponding upgrade in the shop
+- **1-9:** Buy corresponding upgrade in the shop
 - **ENTER:** Start game
 - **R:** Restart after game over
 - **ESC:** Pause/Resume
