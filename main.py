@@ -66,9 +66,29 @@ def buy_upgrade(index):
         shop_message = f"Bought {up['name']}!"
         start_sound.play()
 
+def add_scrap(amount):
+    global scrap, scrap_bank
+    if upgrade_levels["salvage"] > 0:
+        scrap_bank += amount * 0.25
+        bonus = int(scrap_bank)
+        scrap_bank -= bonus
+        amount += bonus
+    scrap += amount
+
+def destroy_asteroid(a):
+    global score
+    asteroids.remove(a)
+    data = KINDS[a.kind]
+    data["sound"].play()
+    score += data["pts"]
+    add_scrap(data["scrap"])
+    if data["split"]:
+        for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
+            asteroids.append(Asteroid(data["split"], a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
+
 def reset_game():
     global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer
-    global wave, to_spawn, scrap, upgrade_levels, shop_message
+    global wave, to_spawn, scrap, upgrade_levels, shop_message, shield_ready, scrap_bank
     global ship_immune_timer, ship_fire_pause_timer, ship_stun_timer
     global boss, boss_death_timer, boss_death_pos
     boss_charge_sound.stop()
@@ -86,7 +106,9 @@ def reset_game():
     ship_stun_timer = 0
     wave = 1
     to_spawn = build_wave(1)
-    scrap = 0
+    scrap = 2000
+    scrap_bank = 0
+    shield_ready = False
     upgrade_levels = {up["id"]: 0 for up in UPGRADES}
     shop_message = ""
     boss = None
@@ -139,6 +161,7 @@ while running:
             elif state == "shop":
                 if event.key == pygame.K_RETURN:
                     state = "playing"
+                    shield_ready = upgrade_levels["shield"] > 0
                     spawn_timer = WAVE_BREAK
                     if wave % BOSS_WAVE_INTERVAL == 0:
                         boss = Corebreaker(CENTER, wave)
@@ -208,7 +231,7 @@ while running:
             shots = 1 + upgrade_levels["double"] + upgrade_levels["triple"]
             for k in range(shots):
                 offset_px = (k - (shots - 1) / 2) * SHOT_SPACING
-                bullets.append([muzzle + side * offset_px, direction * BULLET_SPEED, bullet_image])
+                bullets.append([muzzle + side * offset_px, direction * BULLET_SPEED, bullet_image, upgrade_levels["pierce"], []])
 
         for bullet in bullets:
             bullet[0] += bullet[1] * dt
@@ -228,19 +251,19 @@ while running:
 
         for b in bullets[:]:
             for a in asteroids[:]:
-                if (b[0] - a.pos).length() < a.radius + BULLET_RADIUS:
-                    bullets.remove(b)
+                if a not in b[4] and (b[0] - a.pos).length() < a.radius + BULLET_RADIUS:
                     a.hp -= 1
-                    hit_sound.play()
                     if a.hp <= 0:
-                        KINDS[a.kind]["sound"].play()
-                        asteroids.remove(a)
-                        score += KINDS[a.kind]["pts"]
-                        scrap += KINDS[a.kind]["scrap"]
-                        child = KINDS[a.kind]["split"]
-                        if child:
-                            for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
-                                asteroids.append(Asteroid(child, a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
+                        before = asteroids[:]
+                        destroy_asteroid(a)
+                        b[4].extend(x for x in asteroids if x not in before)
+                    else:
+                        hit_sound.play()
+                    if b[3] > 0:
+                        b[3] -= 1
+                        b[4].append(a)
+                    else:
+                        bullets.remove(b)
                     break
 
         if boss is not None:
@@ -260,7 +283,7 @@ while running:
                 boss_death_pos = boss.pos.copy()
                 boss_death_timer = BOSS_DEATH_DURATION
                 boss_number = wave // BOSS_WAVE_INTERVAL
-                scrap += BOSS_SCRAP_REWARD + (boss_number - 1) *10
+                add_scrap(BOSS_SCRAP_REWARD + (boss_number - 1) * 10)
                 score += BOSS_SCORE_REWARD
                 boss_charge_sound.stop()
                 boss_death_sound.play()
@@ -276,12 +299,18 @@ while running:
                     ship_immune_timer = SHIP_IMMUNE_TIME
                     ship_fire_pause_timer = SHIP_FIRE_PAUSE * stun_multiplier[a.kind]
                     ship_stun_timer = SHIP_STUN_TIME * stun_multiplier[a.kind]
+                    if upgrade_levels["stabilizer"] > 0:
+                        ship_stun_timer *= 0.5
+                        ship_fire_pause_timer *= 0.5
                     break
 
         for a in asteroids[:]:
             if (a.pos - CENTER).length() < a.radius + PLANET_RADIUS:
-                planet_hp -= KINDS[a.kind]["dmg"]
-                shake_timer = SHAKE_DURATION
+                if shield_ready:
+                    shield_ready = False
+                else:
+                    planet_hp -= KINDS[a.kind]["dmg"]
+                    shake_timer = SHAKE_DURATION
                 planet_hit_sound.play()
                 asteroids.remove(a)
 
@@ -326,6 +355,11 @@ while running:
                   round(random.uniform(-strength, strength)))
     world.blit(background, (0, 0))
     world.blit(planet, planet_rect)
+
+    if shield_ready and state != "menu":
+        pulse = math.sin(pygame.time.get_ticks() / 200) * 3
+        radius = planet.get_width() // 2 + 10 + pulse
+        pygame.draw.circle(world, (147, 186, 173), CENTER, radius, 4)
 
     if state != "menu":
         for a in asteroids:
