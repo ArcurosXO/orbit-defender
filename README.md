@@ -8,6 +8,8 @@ shoot asteroids, survive waves that progressively gets difficult, and spend scra
 - **1-5:** Buy corresponding upgrade in the shop
 - **ENTER:** Start game
 - **R:** Restart after game over
+- **ESC:** Pause/Resume
+- **M:** Go back to main menu when paused
 
 ## Running the game
 1. Install Python.
