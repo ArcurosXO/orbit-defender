@@ -112,7 +112,7 @@ def destroy_asteroid(a):
     data = KINDS[a.kind]
     data["sound"].play()
     score += data["pts"]
-    add_srap(data["scrap"])
+    add_scrap(data["scrap"])
     if data["split"]:
         for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
             asteroids.append(Asteroid(data["split]"], a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
