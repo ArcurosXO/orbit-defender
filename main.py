@@ -138,9 +138,9 @@ def reset_game():
     ship_immune_timer = 0
     ship_fire_pause_timer = 0
     ship_stun_timer = 0
-    wave = 50
+    wave = 1
     to_spawn = build_wave(1)
-    scrap = 10000
+    scrap = 0
     scrap_bank = 0
     shield_ready = False
     upgrade_levels = {up["id"]: 0 for up in UPGRADES}
