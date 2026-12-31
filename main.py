@@ -13,7 +13,8 @@ from settings import (
     FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MAIN_MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
     MUSIC_FADE_MS, SHIP_IMMUNE_TIME, SHIP_FIRE_PAUSE, SHIP_STUN_TIME, BOSS_WAVE_INTERVAL,
     BOSS_SCORE_REWARD, BOSS_SCRAP_REWARD, BOSS_DEATH_DURATION, BOSS_MUSIC_FILE, BOSS_MUSIC_VOLUME,
-    MENU_MUSIC_FILE, MENU_MUSIC_VOLUME, VOLATILE_BLAST_RADIUS, VOLATILE_DAMAGE, DEBUG
+    MENU_MUSIC_FILE, MENU_MUSIC_VOLUME, VOLATILE_BLAST_RADIUS, VOLATILE_DAMAGE, VOLATILE_PLANET_DAMAGE,
+    VOLATILE_STUN, DEBUG
 
 )
 
@@ -75,27 +76,48 @@ def add_scrap(amount):
         amount += bonus
     scrap += amount
 
+def damage_planet(amount):
+    global planet_hp, shield_ready, shake_timer
+    if shield_ready:
+        shield_ready = False
+    else:
+        planet_hp -= amount
+        shake_timer = SHAKE_DURATION
+    planet_hit_sound.play()
+
+def explode(pos, planet_damage):
+    global shake_timer, ship_immune_timer, ship_fire_pause_timer, ship_stun_timer
+    explosions.append([pos.copy(), 0.35])
+    shake_timer = SHAKE_DURATION
+    if ship_immune_timer <= 0 and (ship_pos - pos).length() < VOLATILE_BLAST_RADIUS + SHIP_RADIUS:
+        multiplier = VOLATILE_STUN
+        if upgrade_levels["stabilizer"] > 0:
+            multiplier *= 0.5
+        ship_immune_timer = SHIP_IMMUNE_TIME
+        ship_fire_pause_timer = SHIP_FIRE_PAUSE * multiplier
+        ship_stun_timer = SHIP_STUN_TIME * multiplier
+    if (pos - CENTER).length() < VOLATILE_BLAST_RADIUS + PLANET_RADIUS:
+        damage_planet(planet_damage)
+    for other in asteroids[:]:
+        if others in asteroids and (other.pos - pos).length() < VOLATILE_BLAST_RADIUS:
+            other.hp - VOLATILE_DAMAGE
+            if other.hp <= 0:
+                asteroids.remove(other)
+
 def destroy_asteroid(a):
-    global score, shake_timer
+    global score
     if a not in asteroids:
         return
     asteroids.remove(a)
     data = KINDS[a.kind]
     data["sound"].play()
     score += data["pts"]
-    add_scrap(data["scrap"])
-    blast = []
-    if a.kind == "volatile":
-        blast = [o for o in asteroids if (o.pos - a.pos).length() < VOLATILE_BLAST_RADIUS]
-        explosions.append([a.pos.copy(), 0.35])
-        shake_timer = SHAKE_DURATION
+    add_srap(data["scrap"])
     if data["split"]:
         for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
-            asteroids.append(Asteroid(data["split"], a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
-    for other in blast:
-        other.hp -= VOLATILE_DAMAGE
-        if other.hp <= 0:
-            destroy_asteroid(other)
+            asteroids.append(Asteroid(data["split]"], a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
+    if a.kind == "volatile":
+        explode(a.pos, VOLATILE_PLANET_DAMAGE)
 
 def reset_game():
     global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer
@@ -324,14 +346,15 @@ while running:
                     break
 
         for a in asteroids[:]:
+            if a not in asteroids:
+                continue
             if (a.pos - CENTER).length() < a.radius + PLANET_RADIUS:
-                if shield_ready:
-                    shield_ready = False
-                else:
-                    planet_hp -= KINDS[a.kind]["dmg"]
-                    shake_timer = SHAKE_DURATION
-                planet_hit_sound.play()
                 asteroids.remove(a)
+                if a.kind == "volatile":
+                    KINDS[a.kind]["sound"].play()
+                    explode(a.pos, KINDS[a.kind]["dmg"])
+                else:
+                    damage_planet(KINDS[a.kind]["dmg"])
 
         if not to_spawn and not asteroids and boss is None and boss_death_timer <= 0:
             wave += 1

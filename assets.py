@@ -40,7 +40,7 @@ upgrade_icons = {
 }
 
 KINDS = {
-    "large": {"imgs": [load_scaled("asteroids/wave/asteroidlarge.png")], "hp": 4, "dmg": 25, "pts": 30, "scrap": 4, "speed": (35, 55), "split": "medium"},
+    "large": {"imgs": [load_scaled("asteroids/wave/asteroidlarge.png")], "hp": 5, "dmg": 25, "pts": 30, "scrap": 4, "speed": (35, 55), "split": "medium"},
     "medium": {"imgs": [load_scaled("asteroids/wave/asteroidmedium.png")], "hp": 2, "dmg": 15, "pts": 20, "scrap": 2, "speed": (55, 90), "split": "small"},
     "small": {"imgs": [load_scaled("asteroids/wave/asteroidsmall1.png"), load_scaled("asteroids/wave/asteroidsmall2.png")], "hp": 1, "dmg": 5, "pts": 10, "scrap": 1, "speed": (65, 105), "split": None},
 }
@@ -73,7 +73,7 @@ KINDS["large"]["sound"] = explode_large
 KINDS["medium"]["sound"] = explode_small
 KINDS["small"]["sound"] = explode_small
 
-KINDS["streak"] = {"imgs": [load_scaled("asteroids/random/streakasteroid.png")], "hp": 3, "dmg": 10, "pts": 40, "scrap": 3, "speed": (110, 140), "split": None}
+KINDS["streak"] = {"imgs": [load_scaled("asteroids/random/streakasteroid.png")], "hp": 4, "dmg": 10, "pts": 40, "scrap": 3, "speed": (110, 140), "split": None}
 armor_stages = [load_scaled(n) for n in ("asteroids/random/armoredasteroid_normal.png", "asteroids/random/armoredasteroid_chipped.png", "asteroids/random/armoredasteroid_damaged.png")]
 KINDS["armored"] = {"imgs": [armor_stages[0]], "stages": armor_stages, "hp": 9, "dmg": 20, "pts": 40, "scrap": 6, "speed": (40, 60), "split": None}
 KINDS["volatile"] = {"imgs": [load_scaled("asteroids/random/volatileasteroid.png")], "hp": 3, "dmg": 20, "pts": 40, "scrap": 4, "speed": (50, 75), "split": None}

@@ -22,3 +22,12 @@
 - Increased large asteroid hp to 4
 - Added boss scrap reward scaling
 - Decreased large asteroid speed to 35-55
+
+# v0.3 sixth balance changes
+- Decrease boss starting HP to 45, but increases it HP by 30 each boss wave
+- Increase spawn chances of streak and armored asteroids
+- Reduce spawn chances of scrap asteroids
+- Increase streak asteroid HP to 4
+- Increase large asteroid HP to 5
+- Volatile asteroid explosions now stun the ship and damage the planet
+- Volatile asteroids explode on planet collision

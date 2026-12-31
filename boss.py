@@ -16,7 +16,7 @@ class Corebreaker:
     def __init__(self, center, wave):
         self.pos = pygame.Vector2(center)
         boss_hp_scaling = wave // BOSS_WAVE_INTERVAL
-        self.max_hp = 60 + (boss_hp_scaling - 1) * 15
+        self.max_hp = 45 + (boss_hp_scaling - 1) * 30
         self.hp = self.max_hp
         self.spread = 0.0
         self.target_spread = 0.0
