@@ -99,7 +99,7 @@ def explode(pos, planet_damage):
     if (pos - CENTER).length() < VOLATILE_BLAST_RADIUS + PLANET_RADIUS:
         damage_planet(planet_damage)
     for other in asteroids[:]:
-        if others in asteroids and (other.pos - pos).length() < VOLATILE_BLAST_RADIUS:
+        if other in asteroids and (other.pos - pos).length() < VOLATILE_BLAST_RADIUS:
             other.hp - VOLATILE_DAMAGE
             if other.hp <= 0:
                 asteroids.remove(other)
@@ -115,7 +115,7 @@ def destroy_asteroid(a):
     add_scrap(data["scrap"])
     if data["split"]:
         for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
-            asteroids.append(Asteroid(data["split]"], a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
+            asteroids.append(Asteroid(data["split"], a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
     if a.kind == "volatile":
         explode(a.pos, VOLATILE_PLANET_DAMAGE)
 
@@ -138,9 +138,9 @@ def reset_game():
     ship_immune_timer = 0
     ship_fire_pause_timer = 0
     ship_stun_timer = 0
-    wave = 1
+    wave = 50
     to_spawn = build_wave(1)
-    scrap = 0
+    scrap = 10000
     scrap_bank = 0
     shield_ready = False
     upgrade_levels = {up["id"]: 0 for up in UPGRADES}
@@ -332,17 +332,20 @@ while running:
         if ship_immune_timer <= 0:
             for a in asteroids[:]:
                 if (ship_pos - a.pos).length() < SHIP_RADIUS + a.radius:
-                    stun_multiplier = {"small": 1.0, "medium": 1.5, "large": 2.5,
-                                       "streak": 1.5, "volatile": 3.0, "armored": 2.0,
-                                       "scrap": 1.5}
                     asteroids.remove(a)
-                    planet_hit_sound.play()
-                    ship_immune_timer = SHIP_IMMUNE_TIME
-                    ship_fire_pause_timer = SHIP_FIRE_PAUSE * stun_multiplier[a.kind]
-                    ship_stun_timer = SHIP_STUN_TIME * stun_multiplier[a.kind]
-                    if upgrade_levels["stabilizer"] > 0:
-                        ship_stun_timer *= 0.5
-                        ship_fire_pause_timer *= 0.5
+                    if a.kind == "volatile":
+                        KINDS[a.kind]["sound"].play()
+                        explode(a.pos, VOLATILE_PLANET_DAMAGE)
+                    else:
+                        stun_multiplier = {"small": 1.0, "medium": 1.5, "large": 2.5,
+                                       "streak": 1.5,  "armored": 2.0, "scrap": 1.5}
+                        planet_hit_sound.play()
+                        ship_immune_timer = SHIP_IMMUNE_TIME
+                        ship_fire_pause_timer = SHIP_FIRE_PAUSE * stun_multiplier[a.kind]
+                        ship_stun_timer = SHIP_STUN_TIME * stun_multiplier[a.kind]
+                        if upgrade_levels["stabilizer"] > 0:
+                            ship_stun_timer *= 0.5
+                            ship_fire_pause_timer *= 0.5
                     break
 
         for a in asteroids[:]:

@@ -8,7 +8,7 @@ BG =  (65, 49, 100)
 ASSETS = Path(__file__).parent / "assets"
 BULLET_COLOR = (204, 220, 201)
 CENTER = pygame.Vector2(W // 2, H // 2)
-DEBUG = False #toggle True or False to turn hitboxes on or off
+DEBUG = True #toggle True or False to turn hitboxes on or off
 SPRITE_SCALE = 2
 
 #Ship constants
