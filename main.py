@@ -13,7 +13,7 @@ from settings import (
     FONT_SIZE, TITLE_SIZE, MAIN_MUSIC_FILE, SHOP_MUSIC_FILE, MAIN_MUSIC_VOLUME, SHOP_MUSIC_VOLUME,
     MUSIC_FADE_MS, SHIP_IMMUNE_TIME, SHIP_FIRE_PAUSE, SHIP_STUN_TIME, BOSS_WAVE_INTERVAL,
     BOSS_SCORE_REWARD, BOSS_SCRAP_REWARD, BOSS_DEATH_DURATION, BOSS_MUSIC_FILE, BOSS_MUSIC_VOLUME,
-    MENU_MUSIC_FILE, MENU_MUSIC_VOLUME, DEBUG
+    MENU_MUSIC_FILE, MENU_MUSIC_VOLUME, VOLATILE_BLAST_RADIUS, VOLATILE_DAMAGE, DEBUG
 
 )
 
@@ -76,24 +76,36 @@ def add_scrap(amount):
     scrap += amount
 
 def destroy_asteroid(a):
-    global score
+    global score, shake_timer
+    if a not in asteroids:
+        return
     asteroids.remove(a)
     data = KINDS[a.kind]
     data["sound"].play()
     score += data["pts"]
     add_scrap(data["scrap"])
+    blast = []
+    if a.kind == "volatile":
+        blast = [o for o in asteroids if (o.pos - a.pos).length() < VOLATILE_BLAST_RADIUS]
+        explosions.append([a.pos.copy(), 0.35])
+        shake_timer = SHAKE_DURATION
     if data["split"]:
         for turn in (SPLIT_ANGLE, -SPLIT_ANGLE):
             asteroids.append(Asteroid(data["split"], a.pos, a.vel.rotate(turn) * SPLIT_SPEED_MULT))
+    for other in blast:
+        other.hp -= VOLATILE_DAMAGE
+        if other.hp <= 0:
+            destroy_asteroid(other)
 
 def reset_game():
     global bullets, asteroids, cooldown, spawn_timer, score, planet_hp, angle, shake_timer, game_over_timer
-    global wave, to_spawn, scrap, upgrade_levels, shop_message, shield_ready, scrap_bank
+    global wave, to_spawn, scrap, upgrade_levels, shop_message, shield_ready, scrap_bank, explosions
     global ship_immune_timer, ship_fire_pause_timer, ship_stun_timer
     global boss, boss_death_timer, boss_death_pos
     boss_charge_sound.stop()
     bullets = []
     asteroids = []
+    explosions = []
     cooldown = 0
     spawn_timer = FIRST_SPAWN_DELAY
     score = 0
@@ -106,7 +118,7 @@ def reset_game():
     ship_stun_timer = 0
     wave = 1
     to_spawn = build_wave(1)
-    scrap = 2000
+    scrap = 0
     scrap_bank = 0
     shield_ready = False
     upgrade_levels = {up["id"]: 0 for up in UPGRADES}
@@ -174,6 +186,9 @@ while running:
 
     if state != "paused":
         shake_timer = max(0, shake_timer - dt)
+        for e in explosions:
+            e[1] -= dt
+        explosions = [e for e in explosions if e[1] > 0]
 
     if game_over_timer > 0:
         game_over_timer -= dt
@@ -246,6 +261,8 @@ while running:
 
         for a in asteroids:
             a.pos += a.vel * dt
+            if a.turn:
+                a.vel.rotate_ip(a.turn * dt)
 
         asteroids = [a for a in asteroids if (a.pos - CENTER).length() < ASTEROID_MAX_DISTANCE]
 
@@ -293,7 +310,9 @@ while running:
         if ship_immune_timer <= 0:
             for a in asteroids[:]:
                 if (ship_pos - a.pos).length() < SHIP_RADIUS + a.radius:
-                    stun_multiplier = {"small": 1.0, "medium": 1.5, "large": 2.5}
+                    stun_multiplier = {"small": 1.0, "medium": 1.5, "large": 2.5,
+                                       "streak": 1.5, "volatile": 3.0, "armored": 2.0,
+                                       "scrap": 1.5}
                     asteroids.remove(a)
                     planet_hit_sound.play()
                     ship_immune_timer = SHIP_IMMUNE_TIME
@@ -363,8 +382,8 @@ while running:
 
     if state != "menu":
         for a in asteroids:
-            rect =  a.image.get_rect(center = a.pos)
-            world.blit(a.image, rect)
+            image = a.sprite()
+            world.blit(image, image.get_rect(center = a.pos))
         if boss is not None:
             boss.draw(world)
         for bullet in bullets:
@@ -374,6 +393,12 @@ while running:
             rotated = pygame.transform.rotate(ship, -(angle + 90))
             ship_rect = rotated.get_rect(center=(ship_x, ship_y))
             world.blit(rotated, ship_rect)
+
+    for pos, time_left in explosions:
+        progress = 1 - time_left / 0.35
+        radius = max(8, int(VOLATILE_BLAST_RADIUS * progress))
+        pygame.draw.circle(world, (232, 163, 61), pos, radius, 6)
+        pygame.draw.circle(world, (255, 241, 193       ), pos, radius // 3)
 
     if boss_death_timer > 0 and boss_death_pos is not None:
         progress = 1 - boss_death_timer / BOSS_DEATH_DURATION

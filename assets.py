@@ -72,3 +72,14 @@ boss_death_sound = load_sound("boss_death.wav", BOSS_DEATH_VOLUME)
 KINDS["large"]["sound"] = explode_large
 KINDS["medium"]["sound"] = explode_small
 KINDS["small"]["sound"] = explode_small
+
+KINDS["streak"] = {"imgs": [load_scaled("asteroids/random/streakasteroid.png")], "hp": 3, "dmg": 10, "pts": 40, "scrap": 3, "speed": (110, 140), "split": None}
+armor_stages = [load_scaled(n) for n in ("asteroids/random/armoredasteroid_normal.png", "asteroids/random/armoredasteroid_chipped.png", "asteroids/random/armoredasteroid_damaged.png")]
+KINDS["armored"] = {"imgs": [armor_stages[0]], "stages": armor_stages, "hp": 9, "dmg": 20, "pts": 40, "scrap": 6, "speed": (40, 60), "split": None}
+KINDS["volatile"] = {"imgs": [load_scaled("asteroids/random/volatileasteroid.png")], "hp": 3, "dmg": 20, "pts": 40, "scrap": 4, "speed": (50, 75), "split": None}
+KINDS["scrap"] = {"imgs": [load_scaled("asteroids/random/scrapasteroid.png")], "hp": 3, "dmg": 15, "pts": 40, "scrap": 10, "speed": (60, 90), "split": None}
+
+KINDS["streak"]["sound"] = explode_small
+KINDS["armored"]["sound"] = explode_large
+KINDS["volatile"]["sound"] = explode_large
+KINDS["scrap"]["sound"] = explode_small
