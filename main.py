@@ -100,7 +100,7 @@ def explode(pos, planet_damage):
         damage_planet(planet_damage)
     for other in asteroids[:]:
         if other in asteroids and (other.pos - pos).length() < VOLATILE_BLAST_RADIUS:
-            other.hp - VOLATILE_DAMAGE
+            other.hp -= VOLATILE_DAMAGE
             if other.hp <= 0:
                 asteroids.remove(other)
 
