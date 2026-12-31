@@ -13,7 +13,7 @@ shoot asteroids, survive waves that progressively gets difficult, and spend scra
 
 ## Running the game
 1. Install Python.
-2. Install pygame: `python -m pip install pygame`.
+2. Install pygame: `python -m pip install pygame-ce`.
 3. From the project folder, run `python main.py`.
 
 ## Game files
